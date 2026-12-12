@@ -30,7 +30,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           mkdir -p out .cache
-          git diff --name-only --diff-filter=AM "$BASE" "$GITHUB_SHA" -- 'NetKAN/*.netkan' > changed.txt
+          git diff --name-only --no-renames --diff-filter=AM "$BASE" "$GITHUB_SHA" -- 'NetKAN/*.netkan' > changed.txt
           cat changed.txt
           fail=0
           while IFS= read -r f; do
