@@ -3,7 +3,10 @@ name: Modding Toolkit
 abstract: Base library and BepInEx plugin that Wobbly-CWAN mods build on
 author: Wobbly-CWAN
 license: LGPL-3.0
-game_version: '1.2'
+# Every build CWAN offers (D30): copies of older builds need it too, for their saves.
+# CWAN only offers old builds that have the save path the toolkit redirects.
+game_version_min: '0.9'
+game_version_max: '1.2'
 tags:
   - plugin
   - library
