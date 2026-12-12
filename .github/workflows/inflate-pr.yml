@@ -1,0 +1,60 @@
+name: Inflate changed netkans
+on:
+  pull_request:
+    paths:
+      - 'NetKAN/**'
+
+permissions:
+  contents: read
+
+jobs:
+  inflate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: downloads-${{ github.run_id }}
+          restore-keys: |
+            downloads-
+      - name: Get netkan
+        run: |
+          curl -fsSL -o netkan https://github.com/Wobbly-CWAN/CKAN/releases/latest/download/netkan-linux-x64
+          chmod +x netkan
+      - name: Inflate and validate changed specs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p out .cache
+          git diff --name-only --diff-filter=AM "$BASE" "$GITHUB_SHA" -- 'NetKAN/*.netkan' > changed.txt
+          cat changed.txt
+          fail=0
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            echo "::group::$f"
+            if ./netkan --game WobblyLife --github-token "$GITHUB_TOKEN" --cachedir .cache --outputdir out "$f"; then
+              :
+            else
+              echo "::error file=$f::inflation failed"; fail=1
+            fi
+            echo "::endgroup::"
+          done < changed.txt
+          for c in out/*.ckan; do
+            [ -e "$c" ] || continue
+            ./netkan --game WobblyLife --github-token "$GITHUB_TOKEN" --cachedir .cache --validate-ckan "$c" || { echo "::error file=$c::validation failed"; fail=1; }
+          done
+          exit $fail
+      - name: Make cache readable
+        if: ${{ always() }}
+        run: chmod -R a+r .cache || true
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: metadata-${{ github.event.pull_request.number }}
+          path: out
+          retention-days: 7
+          if-no-files-found: ignore

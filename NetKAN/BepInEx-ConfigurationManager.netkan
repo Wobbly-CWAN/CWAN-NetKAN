@@ -1,0 +1,25 @@
+identifier: BepInEx-ConfigurationManager
+name: BepInEx Configuration Manager
+abstract: In-game editor for BepInEx plugin settings
+author: BepInEx
+license: LGPL-3.0
+ksp_version: any
+tags:
+  - plugin
+  - config
+resources:
+  homepage: https://github.com/BepInEx/BepInEx.ConfigurationManager
+  repository: https://github.com/BepInEx/BepInEx.ConfigurationManager
+  bugtracker: https://github.com/BepInEx/BepInEx.ConfigurationManager/issues
+$kref: '#/ckan/github/BepInEx/BepInEx.ConfigurationManager/asset_match/BepInEx5.*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+depends:
+  - name: BepInEx
+install:
+  - file: BepInEx/plugins/ConfigurationManager
+    install_to: BepInEx/plugins

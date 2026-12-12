@@ -1,0 +1,31 @@
+identifier: BepInEx
+name: BepInEx
+abstract: Modloader for Unity games (BepInEx 5, Mono)
+author: BepInEx
+license: LGPL-2.1
+ksp_version: any
+tags:
+  - plugin
+  - library
+resources:
+  homepage: https://github.com/BepInEx/BepInEx
+  repository: https://github.com/BepInEx/BepInEx
+  bugtracker: https://github.com/BepInEx/BepInEx/issues
+$kref: '#/ckan/github/BepInEx/BepInEx/asset_match/BepInEx_win_x64_5\..*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+install:
+  - file: winhttp.dll
+    install_to: GameRoot
+  - file: doorstop_config.ini
+    install_to: GameRoot
+  - file: .doorstop_version
+    install_to: GameRoot
+  - find: BepInEx
+    install_to: GameRoot
+    include_only:
+      - core

@@ -1,0 +1,105 @@
+name: Inflate and publish
+on:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'NetKAN/**'
+  workflow_dispatch:
+    inputs:
+      identifier:
+        description: Identifier to inflate (blank for all)
+        required: false
+        default: ''
+      releases:
+        description: Releases to inflate per mod (a number, or all)
+        required: false
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inflate
+  cancel-in-progress: false
+
+jobs:
+  inflate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out CWAN-meta
+        uses: actions/checkout@v7
+        with:
+          repository: Wobbly-CWAN/CWAN-meta
+          ref: main
+          path: meta
+          ssh-key: ${{ secrets.META_DEPLOY_KEY }}
+          persist-credentials: true
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: downloads-${{ github.run_id }}
+          restore-keys: |
+            downloads-
+      - name: Get netkan
+        run: |
+          curl -fsSL -o netkan https://github.com/Wobbly-CWAN/CKAN/releases/latest/download/netkan-linux-x64
+          chmod +x netkan
+      - name: Inflate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IDENTIFIER: ${{ github.event.inputs.identifier }}
+          RELEASES: ${{ github.event.inputs.releases }}
+        run: |
+          set -u
+          releases="${RELEASES:-1}"
+          case "$releases" in all|[0-9]*) ;; *) echo "::error::bad releases value"; exit 1;; esac
+          mkdir -p out .cache
+          if [ -n "$IDENTIFIER" ]; then
+            case "$IDENTIFIER" in *[!A-Za-z0-9_.-]*) echo "::error::bad identifier"; exit 1;; esac
+            files=("NetKAN/$IDENTIFIER.netkan")
+          else
+            files=(NetKAN/*.netkan)
+          fi
+          fail=0
+          for f in "${files[@]}"; do
+            [ -f "$f" ] || { echo "::error::$f not found"; fail=1; continue; }
+            echo "::group::$f"
+            rm -f out/*.ckan
+            if ./netkan --game WobblyLife --github-token "$GITHUB_TOKEN" --cachedir .cache --outputdir out --releases "$releases" "$f"; then
+              for c in out/*.ckan; do
+                [ -e "$c" ] || continue
+                id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["identifier"])' "$c") || { echo "::error file=$f::cannot read identifier"; fail=1; continue; }
+                case "$id" in ''|*[!A-Za-z0-9_.-]*) echo "::error file=$f::bad identifier"; fail=1; continue;; esac
+                mkdir -p "meta/$id"
+                mv -f "$c" "meta/$id/"
+              done
+            else
+              echo "::error file=$f::inflation failed"; fail=1
+            fi
+            echo "::endgroup::"
+          done
+          echo "FAILED=$fail" >> "$GITHUB_ENV"
+      - name: Commit and push
+        run: |
+          cd meta
+          git config user.name cwan-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Inflate $(date -u +%Y-%m-%dT%H:%MZ)"
+            for i in 1 2 3; do
+              git push origin HEAD:main && break
+              git pull --rebase origin main
+            done
+          fi
+      - name: Make cache readable
+        if: ${{ always() }}
+        run: chmod -R a+r .cache || true
+      - name: Fail if any spec failed
+        if: ${{ always() }}
+        run: '[ "${FAILED:-1}" = 0 ]'
