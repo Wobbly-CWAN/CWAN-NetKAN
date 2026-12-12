@@ -92,7 +92,7 @@ jobs:
             echo "No changes"
           else
             git commit -m "Inflate $(date -u +%Y-%m-%dT%H:%MZ)"
-            for i in 1 2 3; do
+            for _ in 1 2 3; do
               git push origin HEAD:main && break
               git pull --rebase origin main
             done
