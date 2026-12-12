@@ -1,6 +1,6 @@
 # CWAN-NetKAN
 
-This repository holds the NetKAN specs behind the Wobbly Life mod catalog (CWAN, a CKAN fork). A bot reads each spec, looks up the mod's latest release, and writes the generated `.ckan` file into [CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta). The format is the one in the [CKAN spec](https://github.com/KSP-CKAN/CKAN/blob/master/Spec.md), including the `x_netkan_*` fields at the end.
+This repository holds the NetKAN specs behind the Wobbly Life mod catalog (CWAN, built on CKAN). A bot reads each spec, looks up the mod's latest release, and writes the generated `.ckan` file into [CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta). The format is the one in the [CKAN spec](https://github.com/KSP-CKAN/CKAN/blob/master/Spec.md), including the `x_netkan_*` fields at the end.
 
 Everything here is CC0-1.0. Anything you submit must be too.
 
@@ -42,7 +42,7 @@ Example, for a mod released from GitHub (not added yet, since ModdingToolkit has
 
 - `inflate-pr.yml` runs on pull requests that touch `NetKAN/**`.
 - `inflate-publish.yml` runs hourly, on pushes to `main` that touch `NetKAN/**`, and by hand. The manual run takes an optional `identifier` and a `releases` count (`all` to backfill history). It pushes to CWAN-meta with the SSH deploy key stored as the secret `META_DEPLOY_KEY`.
-- The `netkan` binary comes from the latest release of [Wobbly-CWAN/CKAN](https://github.com/Wobbly-CWAN/CKAN/releases).
+- The `netkan` binary comes from the latest release of [Wobbly-CWAN/CWAN](https://github.com/Wobbly-CWAN/CWAN/releases).
 
 ### The hourly run can switch itself off
 
@@ -50,4 +50,4 @@ GitHub disables scheduled workflows in a repository after 60 days without activi
 
 ## Issues
 
-Wrong metadata, or a mod that installs badly: open an issue here. Client bugs belong in [Wobbly-CWAN/CKAN](https://github.com/Wobbly-CWAN/CKAN/issues).
+Wrong metadata, or a mod that installs badly: open an issue here. Client bugs belong in [Wobbly-CWAN/CWAN](https://github.com/Wobbly-CWAN/CWAN/issues).

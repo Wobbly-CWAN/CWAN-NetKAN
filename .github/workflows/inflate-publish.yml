@@ -45,7 +45,7 @@ jobs:
             downloads-
       - name: Get netkan
         run: |
-          curl -fsSL -o netkan https://github.com/Wobbly-CWAN/CKAN/releases/latest/download/netkan-linux-x64
+          curl -fsSL -o netkan https://github.com/Wobbly-CWAN/CWAN/releases/latest/download/netkan-linux-x64
           chmod +x netkan
       - name: Inflate
         env:
