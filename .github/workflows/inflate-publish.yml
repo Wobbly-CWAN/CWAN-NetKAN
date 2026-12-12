@@ -92,10 +92,15 @@ jobs:
             echo "No changes"
           else
             git commit -m "Inflate $(date -u +%Y-%m-%dT%H:%MZ)"
+            pushed=0
             for _ in 1 2 3; do
-              git push origin HEAD:main && break
+              if git push origin HEAD:main; then pushed=1; break; fi
               git pull --rebase origin main
             done
+            if [ "$pushed" != 1 ]; then
+              echo "::error::could not push to CWAN-meta after 3 attempts"
+              exit 1
+            fi
           fi
       - name: Make cache readable
         if: ${{ always() }}
