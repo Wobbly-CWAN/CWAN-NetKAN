@@ -1,0 +1,27 @@
+identifier: ModdingToolkit
+name: Modding Toolkit
+abstract: Base library and BepInEx plugin that Wobbly-CWAN mods build on
+author: Wobbly-CWAN
+license: LGPL-3.0
+ksp_version: '1.2'
+tags:
+  - plugin
+  - library
+resources:
+  homepage: https://github.com/Wobbly-CWAN/ModdingToolkit
+  repository: https://github.com/Wobbly-CWAN/ModdingToolkit
+  bugtracker: https://github.com/Wobbly-CWAN/ModdingToolkit/issues
+$kref: '#/ckan/github/Wobbly-CWAN/ModdingToolkit/asset_match/ModdingToolkit-.*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+depends:
+  - name: BepInEx
+recommends:
+  - name: BepInEx-ConfigurationManager
+install:
+  - find: ModdingToolkit
+    install_to: BepInEx/plugins
