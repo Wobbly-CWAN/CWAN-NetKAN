@@ -3,7 +3,7 @@ name: BepInEx Configuration Manager
 abstract: In-game editor for BepInEx plugin settings
 author: BepInEx
 license: LGPL-3.0
-ksp_version: any
+game_version: any
 tags:
   - plugin
   - config

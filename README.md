@@ -11,7 +11,7 @@ Everything here is CC0-1.0. Anything you submit must be too.
 3. CI inflates the file and validates the result. The inflated `.ckan` is attached to the run as an artifact, so you can check where each file lands.
 4. After merge, the hourly job publishes it.
 
-Install locations that work for Wobbly Life: `GameRoot`, `BepInEx/plugins` and `BepInEx/patchers`. Use `ksp_version: any` unless you know the mod breaks on some builds, in which case use `ksp_version_min` and `ksp_version_max` (four-part versions such as `1.2.0.0` are fine).
+Install locations that work for Wobbly Life: `GameRoot`, `BepInEx/plugins` and `BepInEx/patchers`. Use `game_version: any` unless you know the mod breaks on some builds, in which case use `game_version_min` and `game_version_max` (four-part versions such as `1.2.0.0` are fine).
 
 Example, for a mod released from GitHub (not added yet, since ModdingToolkit has no release):
 
@@ -21,7 +21,7 @@ Example, for a mod released from GitHub (not added yet, since ModdingToolkit has
 # name: ModdingToolkit
 # abstract: Base library for Wobbly Life mods
 # license: LGPL-3.0
-# ksp_version: any
+# game_version: any
 # $kref: '#/ckan/github/Wobbly-CWAN/ModdingToolkit'
 # x_netkan_github:
 #   prereleases: false
