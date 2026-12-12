@@ -9,7 +9,7 @@ Everything here is CC0-1.0. Anything you submit must be too.
 1. Release your mod on GitHub (or SpaceDock, or any URL) as a zip.
 2. Add `NetKAN/<Identifier>.netkan` in a pull request. YAML or JSON both work. The identifier must be unique and match the file name.
 3. CI inflates the file and validates the result. The inflated `.ckan` is attached to the run as an artifact, so you can check where each file lands.
-4. After merge, the hourly job publishes it.
+4. After merge, the publish job runs straight away. New releases of the mod are picked up by the daily run.
 
 Install locations that work for Wobbly Life: `GameRoot`, `BepInEx/plugins` and `BepInEx/patchers`. Use `game_version: any` unless you know the mod breaks on some builds, in which case use `game_version_min` and `game_version_max` (four-part versions such as `1.2.0.0` are fine).
 
@@ -41,12 +41,12 @@ Example, for a mod released from GitHub (not added yet, since ModdingToolkit has
 ## Workflows
 
 - `inflate-pr.yml` runs on pull requests that touch `NetKAN/**`.
-- `inflate-publish.yml` runs hourly, on pushes to `main` that touch `NetKAN/**`, and by hand. The manual run takes an optional `identifier` and a `releases` count (`all` to backfill history). It pushes to CWAN-meta with the SSH deploy key stored as the secret `META_DEPLOY_KEY`.
+- `inflate-publish.yml` runs daily at 04:17 UTC (to pick up new releases in mod repos), on pushes to `main` that touch `NetKAN/**`, and by hand. The manual run takes an optional `identifier` and a `releases` count (`all` to backfill history). It pushes to CWAN-meta with the SSH deploy key stored as the secret `META_DEPLOY_KEY`.
 - The `netkan` binary comes from the latest release of [Wobbly-CWAN/CWAN](https://github.com/Wobbly-CWAN/CWAN/releases).
 
-### The hourly run can switch itself off
+### The daily run can switch itself off
 
-GitHub disables scheduled workflows in a repository after 60 days without activity. When that happens the hourly publish silently stops. Any push to the repository counts as activity. A maintainer can turn the schedule back on from the Actions tab: open "Inflate and publish" and click "Enable workflow". Nothing in this repo works around this on purpose.
+GitHub disables scheduled workflows in a repository after 60 days without activity. When that happens the daily publish silently stops. Any push to the repository counts as activity. A maintainer can turn the schedule back on from the Actions tab: open "Inflate and publish" and click "Enable workflow". Nothing in this repo works around this on purpose.
 
 ## Issues
 
