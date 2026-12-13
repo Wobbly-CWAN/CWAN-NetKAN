@@ -22,6 +22,7 @@ x_netkan_version_edit:
 depends:
   - name: BepInEx
   - name: ModdingToolkit
+    min_version: 0.3.0
 install:
   - find: PlayableAreaExpansion
     install_to: BepInEx/plugins
