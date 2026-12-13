@@ -1,0 +1,119 @@
+name: Publish mod images
+on:
+  schedule:
+    - cron: '47 4 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'NetKAN/**'
+      - 'media/**'
+      - 'scripts/**'
+      - '.github/workflows/media-publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out CWAN-media (read only)
+        uses: actions/checkout@v7
+        with:
+          repository: Wobbly-CWAN/CWAN-media
+          ref: main
+          path: media-repo
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install requirements
+        run: pip install -r scripts/requirements.txt
+      - name: Convert images
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/media.py build --netkan-dir NetKAN --media-dir media --existing media-repo --out out
+          git -C media-repo rev-parse HEAD > out/base.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: media-out
+          path: out
+          retention-days: 3
+
+  publish:
+    needs: convert
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: media-out
+          path: ${{ runner.temp }}/media-out
+      - name: Check out CWAN-media (public, no key)
+        uses: actions/checkout@v7
+        with:
+          repository: Wobbly-CWAN/CWAN-media
+          ref: main
+          path: media-repo
+          persist-credentials: false
+      - name: Validate and copy
+        run: python3 scripts/media.py apply --out "$RUNNER_TEMP/media-out" --repo media-repo --netkan-dir NetKAN --require-base
+      - name: Commit and push
+        id: push
+        env:
+          DEPLOY_KEY: ${{ secrets.MEDIA_DEPLOY_KEY }}
+        run: |
+          cd media-repo
+          git config user.name cwan-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Images $(date -u +%Y-%m-%dT%H:%MZ)"
+            umask 077
+            printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/media_deploy_key"
+            # GitHub's published host key (gh api meta), so the push can't go to anyone else
+            echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/media_known_hosts"
+            export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/media_deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/media_known_hosts"
+            remote=git@github.com:Wobbly-CWAN/CWAN-media.git
+            pushed=0
+            for _ in 1 2 3; do
+              if git push "$remote" HEAD:main; then pushed=1; break; fi
+              git pull --rebase https://github.com/Wobbly-CWAN/CWAN-media.git main
+            done
+            if [ "$pushed" != 1 ]; then
+              echo "::error::could not push to CWAN-media after 3 attempts"
+              exit 1
+            fi
+            echo "pushed=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Remove deploy key
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/media_deploy_key" "$RUNNER_TEMP/media_known_hosts"
+      - name: Wait for GitHub Pages
+        if: ${{ steps.push.outputs.pushed == '1' }}
+        run: |
+          want="media-repo/index.json"
+          url="https://wobbly-cwan.github.io/CWAN-media/index.json"
+          for _ in $(seq 1 20); do
+            if curl -fsS -H 'Cache-Control: no-cache' "$url?t=$(date +%s)" -o live.json 2>/dev/null && cmp -s live.json "$want"; then
+              echo "Pages serves the new index.json"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::warning::GitHub Pages did not serve the new index.json within 5 minutes"

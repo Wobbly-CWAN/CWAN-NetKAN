@@ -1,0 +1,47 @@
+name: Preview mod images
+on:
+  pull_request:
+    paths:
+      - 'media/**'
+      - 'NetKAN/**'
+      - 'scripts/**'
+      - '.github/workflows/media-preview.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  media-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out CWAN-media (read only)
+        uses: actions/checkout@v7
+        with:
+          repository: Wobbly-CWAN/CWAN-media
+          ref: main
+          path: media-repo
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install requirements
+        run: pip install -r scripts/requirements.txt -r scripts/requirements-dev.txt
+      - name: Run tests
+        run: pytest scripts
+      - name: Build and check images
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/media.py build --netkan-dir NetKAN --media-dir media --existing media-repo --out out
+          python scripts/media.py check --out out --existing media-repo
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: media-preview
+          path: out
+          retention-days: 7
+          if-no-files-found: ignore

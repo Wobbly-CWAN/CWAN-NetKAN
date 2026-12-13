@@ -38,15 +38,47 @@ Example, for a mod released from GitHub (not added yet, since ModdingToolkit has
 #     install_to: BepInEx/plugins
 ```
 
+## Images (icon and screenshots)
+
+A mod can have an icon and up to 5 screenshots. CWAN looks for them in this order and uses the first source that applies:
+
+1. `media/<Identifier>/` in this repository. If this folder exists it is the whole source for that mod, and the mod's own repository is not asked. It holds `icon.png` (or `icon.jpg`, `icon.jpeg`, `icon.webp`, `icon.bmp`) and a `screenshots/` folder. Images placed directly in `media/<Identifier>/` other than the icon are ignored (the build prints a warning). If the folder has no image files but has a `links.yml`, the images are fetched from the URLs in it.
+2. For mods whose `$kref` points at a `Wobbly-CWAN/<repo>` repository (and with no `media/<Identifier>/` folder): `icon.*` in the repo root and the files in its `screenshots/` folder, on the default branch.
+3. Otherwise the mod has no images.
+
+File rules:
+
+- Icon: square and at least 128 px. It is padded to a square if it is not, and resized to a 128x128 PNG.
+- Screenshots: the first 5 that convert, by file name in plain character order, are used. Name them `01-`, `02-` and so on. Each becomes a JPEG (quality 85) that fits inside 1280x720. Smaller images are not enlarged.
+- PNG, JPEG, WebP and BMP work, and GIF for screenshots (first frame only). Anything else in those folders, such as a README, is ignored. Files over 25 MB and images over 40 megapixels are skipped.
+- Only add images you are allowed to share. Adding them is how you agree to CWAN keeping and serving a converted copy. Images aren't covered by this repository's CC0-1.0 licence: each keeps the licence of the place it came from (see CWAN-media's [NOTICE](https://github.com/Wobbly-CWAN/CWAN-media/blob/main/NOTICE)).
+
+`links.yml` format, for images that live elsewhere (https only, 25 MB max per file):
+
+```yaml
+icon: https://example.com/icon.png
+screenshots:
+  - https://example.com/one.png
+  - https://example.com/two.png
+```
+
+CWAN keeps its own converted copy in [Wobbly-CWAN/CWAN-media](https://github.com/Wobbly-CWAN/CWAN-media) and serves it from GitHub Pages, so the client never loads images straight from a mod's repository.
+
+To see what your images will look like, run `python scripts/media.py prepare <your-image-folder> <output-folder>` (needs Pillow: `pip install -r scripts/requirements.txt`). It writes an `icon.png` of up to 256 px and `screenshots/*.jpg` at quality 90, which you can commit as they are. The indexer then makes the 128 px icon and quality 85 screenshots from them. Pull requests that touch `media/**`, `NetKAN/**` or `scripts/**` also get a `media-preview` artifact with the converted images. It only holds images that are not already in CWAN-media.
+
+Changes in a mod's own repository go live on the next daily run (04:47 UTC) or when a maintainer runs "Publish mod images" by hand. Changes under `media/` go live when the pull request is merged.
+
 ## Workflows
 
 - `inflate-pr.yml` runs on pull requests that touch `NetKAN/**`.
 - `inflate-publish.yml` runs daily at 04:17 UTC (to pick up new releases in mod repos), on pushes to `main` that touch `NetKAN/**`, and by hand. The manual run takes an optional `identifier` and a `releases` count (`all` to backfill history). It pushes to CWAN-meta with the SSH deploy key stored as the secret `META_DEPLOY_KEY`.
+- `media-publish.yml` ("Publish mod images") runs daily at 04:47 UTC, on pushes to `main` that touch `NetKAN/**`, `media/**` or `scripts/**`, and by hand. It converts images and pushes them to CWAN-media with the SSH deploy key stored as the secret `MEDIA_DEPLOY_KEY`.
+- `media-preview.yml` runs the tests and a trial image build on pull requests that touch `media/**`, `NetKAN/**` or `scripts/**`.
 - The `netkan` binary comes from the latest release of [Wobbly-CWAN/CWAN](https://github.com/Wobbly-CWAN/CWAN/releases).
 
 ### The daily run can switch itself off
 
-GitHub disables scheduled workflows in a repository after 60 days without activity. When that happens the daily publish silently stops. Any push to the repository counts as activity. A maintainer can turn the schedule back on from the Actions tab: open "Inflate and publish" and click "Enable workflow". Nothing in this repo works around this on purpose.
+GitHub disables scheduled workflows in a repository after 60 days without activity. When that happens the daily publishes silently stop. Any push to the repository counts as activity. A maintainer can turn the schedule back on from the Actions tab: open "Inflate and publish" (and "Publish mod images", which has the same problem) and click "Enable workflow". Nothing in this repo works around this on purpose.
 
 ## Issues
 

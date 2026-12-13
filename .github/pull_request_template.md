@@ -1,0 +1,3 @@
+- [ ] The netkan inflates and validates (see the CI result).
+- [ ] Any images (icon, screenshots, `links.yml`) are ones I am allowed to share.
+- [ ] At most 5 screenshots per mod.
