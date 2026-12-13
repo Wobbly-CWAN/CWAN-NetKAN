@@ -1,0 +1,29 @@
+identifier: CheatsMenu
+name: Cheats Menu
+abstract: Cheats for free-roam worlds, switched on per world by the host. Infinite money, no job time limits, no knockouts, no drowning, teleport to the map marker, and the arcade's spawn menu, noclip, speed, jump, time and weather.
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version_min: '1.2'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/CheatsMenu
+  repository: https://github.com/Wobbly-CWAN/CheatsMenu
+  bugtracker: https://github.com/Wobbly-CWAN/CheatsMenu/issues
+$kref: '#/ckan/github/Wobbly-CWAN/CheatsMenu/asset_match/CheatsMenu-.*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# The host enforces the rules; players without the mod get the host-side ones (knockout, drowning, job timers).
+x_cwan_network: host
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.3.0
+install:
+  - find: CheatsMenu
+    install_to: BepInEx/plugins
