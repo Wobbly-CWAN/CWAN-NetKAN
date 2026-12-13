@@ -1,0 +1,30 @@
+identifier: MultipleHouses
+name: Multiple Houses
+abstract: Own more than one house. Each world gets a house limit, counted per area (the island and Space), with fair shares for 2 to 4 players, and you choose which house is home.
+author: Wobbly-CWAN
+license: LGPL-3.0
+# Not 0.9.x: its buy screen and purchase flow are different.
+game_version_min: '1.0'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/MultipleHouses
+  repository: https://github.com/Wobbly-CWAN/MultipleHouses
+  bugtracker: https://github.com/Wobbly-CWAN/MultipleHouses/issues
+$kref: '#/ckan/github/Wobbly-CWAN/MultipleHouses/asset_match/MultipleHouses-.*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# The host sets the limit and refuses purchases over it; each player who wants extra houses needs the mod too.
+x_cwan_network: host
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.3.0
+install:
+  - find: MultipleHouses
+    install_to: BepInEx/plugins
