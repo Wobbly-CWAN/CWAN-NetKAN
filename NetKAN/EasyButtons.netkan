@@ -1,0 +1,29 @@
+identifier: EasyButtons
+name: Easy Buttons
+abstract: Press the red buttons with F (Y on a controller) instead of grabbing them. An outline shows which button F will press. No settings.
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version_min: '0.9'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/EasyButtons
+  repository: https://github.com/Wobbly-CWAN/EasyButtons
+  bugtracker: https://github.com/Wobbly-CWAN/EasyButtons/issues
+$kref: '#/ckan/github/Wobbly-CWAN/EasyButtons/asset_match/EasyButtons-.*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# Only the player who wants it needs it: a guest's press goes to the host through the button's own game message.
+x_cwan_network: local
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.4.2
+install:
+  - find: EasyButtons
+    install_to: BepInEx/plugins
