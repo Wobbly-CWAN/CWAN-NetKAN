@@ -1,0 +1,29 @@
+identifier: GraphicsOverhaul
+name: Graphics Overhaul
+abstract: A new sky and puffy 3D clouds that follow the weather, keeping the game's cartoon look. Lit by the sun and the moon, with warm dawns and dusks. Lighting and colours come next.
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version_min: '1.1'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/GraphicsOverhaul
+  repository: https://github.com/Wobbly-CWAN/GraphicsOverhaul
+  bugtracker: https://github.com/Wobbly-CWAN/GraphicsOverhaul/issues
+$kref: '#/ckan/github/Wobbly-CWAN/GraphicsOverhaul/asset_match/GraphicsOverhaul-.*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# Only changes how this PC draws the game; fine in any session, with or without other players having it.
+x_cwan_network: local
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.4.3
+install:
+  - find: GraphicsOverhaul
+    install_to: BepInEx/plugins
