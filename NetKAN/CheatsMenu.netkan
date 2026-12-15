@@ -1,6 +1,6 @@
 identifier: CheatsMenu
 name: Cheats Menu
-abstract: Cheats for free-roam worlds, switched on per world by the host. Infinite money, no job time limits, no knockouts, no drowning, presents on the map, easier fishing, disco and arcade games, unlock all shop clothes and vehicles, teleport to the map marker, travel to Space, and the arcade's spawn menu, noclip, speed, jump, time and weather.
+abstract: Cheats for free-roam worlds, switched on per world by the host. Infinite money, no job time limits, no knockouts, no drowning, presents, museum artifacts and uncaught fish on the map, easier fishing, disco and arcade games, unlock all shop clothes and vehicles, teleport to the map marker, travel to Space, and the arcade's spawn menu, noclip, speed, jump, time and weather.
 author: Wobbly-CWAN
 license: LGPL-3.0
 game_version_min: '0.9'
@@ -23,7 +23,7 @@ x_cwan_network: host
 depends:
   - name: BepInEx
   - name: ModdingToolkit
-    min_version: 0.4.3
+    min_version: 0.4.4
 install:
   - find: CheatsMenu
     install_to: BepInEx/plugins
