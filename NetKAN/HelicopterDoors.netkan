@@ -1,0 +1,30 @@
+identifier: HelicopterDoors
+name: Helicopter Doors
+abstract: Close the side doors of the cargo and rescue helicopters, so cargo and patients stay in. Red buttons inside and outside, and C (D-pad Left) for the pilot.
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version_min: '1.1'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/HelicopterDoors
+  repository: https://github.com/Wobbly-CWAN/HelicopterDoors
+  bugtracker: https://github.com/Wobbly-CWAN/HelicopterDoors/issues
+$kref: '#/ckan/github/Wobbly-CWAN/HelicopterDoors/asset_match/HelicopterDoors-.*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# Everyone needs it. The host runs the door collider, which keeps cargo in and also stops players who don't have the mod, at a doorway that looks open to them.
+x_cwan_network: everyone
+# Tested on the Steam exe (Wobbly Life.exe). Not tested yet on the Crossplay exe or Game Pass.
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.4.5
+install:
+  - find: HelicopterDoors
+    install_to: BepInEx/plugins
