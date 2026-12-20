@@ -14,7 +14,7 @@ resources:
   homepage: https://github.com/Wobbly-CWAN/ModdingToolkit
   repository: https://github.com/Wobbly-CWAN/ModdingToolkit
   bugtracker: https://github.com/Wobbly-CWAN/ModdingToolkit/issues
-$kref: '#/ckan/github/Wobbly-CWAN/ModdingToolkit/asset_match/ModdingToolkit-.*\.zip$'
+$kref: '#/ckan/github/Wobbly-CWAN/ModdingToolkit/asset_match/ModdingToolkit-[0-9][^/]*\.zip$'
 x_netkan_github:
   prereleases: false
 x_netkan_version_edit:

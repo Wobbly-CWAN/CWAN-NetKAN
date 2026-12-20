@@ -11,7 +11,7 @@ resources:
   homepage: https://github.com/Wobbly-CWAN/GraphicsOverhaul
   repository: https://github.com/Wobbly-CWAN/GraphicsOverhaul
   bugtracker: https://github.com/Wobbly-CWAN/GraphicsOverhaul/issues
-$kref: '#/ckan/github/Wobbly-CWAN/GraphicsOverhaul/asset_match/GraphicsOverhaul-.*\.zip$'
+$kref: '#/ckan/github/Wobbly-CWAN/GraphicsOverhaul/asset_match/GraphicsOverhaul-[0-9][^/]*\.zip$'
 x_netkan_github:
   prereleases: false
 x_netkan_version_edit:

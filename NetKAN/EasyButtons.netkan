@@ -11,7 +11,7 @@ resources:
   homepage: https://github.com/Wobbly-CWAN/EasyButtons
   repository: https://github.com/Wobbly-CWAN/EasyButtons
   bugtracker: https://github.com/Wobbly-CWAN/EasyButtons/issues
-$kref: '#/ckan/github/Wobbly-CWAN/EasyButtons/asset_match/EasyButtons-.*\.zip$'
+$kref: '#/ckan/github/Wobbly-CWAN/EasyButtons/asset_match/EasyButtons-[0-9][^/]*\.zip$'
 x_netkan_github:
   prereleases: false
 x_netkan_version_edit:

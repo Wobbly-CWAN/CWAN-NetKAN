@@ -12,7 +12,7 @@ resources:
   homepage: https://github.com/Wobbly-CWAN/PlayableAreaExpansion
   repository: https://github.com/Wobbly-CWAN/PlayableAreaExpansion
   bugtracker: https://github.com/Wobbly-CWAN/PlayableAreaExpansion/issues
-$kref: '#/ckan/github/Wobbly-CWAN/PlayableAreaExpansion/asset_match/PlayableAreaExpansion-.*\.zip$'
+$kref: '#/ckan/github/Wobbly-CWAN/PlayableAreaExpansion/asset_match/PlayableAreaExpansion-[0-9][^/]*\.zip$'
 x_netkan_github:
   prereleases: false
 x_netkan_version_edit:
