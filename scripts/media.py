@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+import shutil
 import stat
 import struct
 import sys
@@ -21,6 +22,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import quote, urlsplit
+
+import delist
 
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]+")
 HASH = r"[0-9a-f]{12}"
@@ -497,10 +500,18 @@ def cmd_build(args):
     if os.path.isdir(out) and os.listdir(out):
         log(f"error: --out {out} exists and is not empty")
         return 2
+    try:
+        stubs = delist.load_stubs(netkan_dir)
+    except delist.StubError as e:
+        log(f"error: broken delisting stub: {e}")
+        return 1
     prev = load_existing_index(existing)
     mods, summary = {}, []
     n_new = 0
     for path in sorted(Path(netkan_dir).glob("*.netkan")):
+        if path.stem in stubs:
+            log(f"{path.stem}: delisted")
+            continue
         try:
             spec = load_yaml(path)
         except Exception as e:
@@ -790,6 +801,17 @@ def cmd_apply(args):
         print("apply refused: base.txt missing", file=sys.stderr)
         return 1
     repo = args.repo
+    try:
+        stubs = delist.load_stubs(args.netkan_dir) if args.netkan_dir else {}
+    except delist.StubError as e:
+        print(f"apply refused: broken delisting stub: {e}", file=sys.stderr)
+        return 1
+    doomed = [d for d in (os.path.join(repo, ident) for ident in stubs) if os.path.lexists(d)]
+    for d in doomed:
+        if not is_real_dir(d) or not all(_is_file(os.path.join(d, n)) for n in os.listdir(d)):
+            print(f"apply refused: {os.path.basename(d)} in the repo is not a plain directory of files",
+                  file=sys.stderr)
+            return 1
     copy = sorted(files) + ["index.json"]
     # Refuse before copying anything.
     for rel in copy:
@@ -817,6 +839,9 @@ def cmd_apply(args):
         with os.fdopen(fd, "wb") as dst:
             dst.write(blob)
         copied += 1
+    for d in doomed:
+        shutil.rmtree(d)
+        print(f"apply: removed {os.path.basename(d)} (delisted)")
     print(f"apply: copied {copied} file(s)")
     return 0
 

@@ -610,6 +610,76 @@ def test_apply_refuses_symlinked_destination(tmp_path):
     assert files_under(elsewhere) == []
 
 
+# ---------------------------------------------------------------- delisting
+
+STUB = "identifier: Mod\nstatus: delisted\n"
+
+
+def publish(env, out):
+    env.build(out)
+    return media.main(["apply", "--out", str(out), "--repo", str(env.existing), "--netkan-dir", str(env.netkan)])
+
+
+def test_delisted_has_no_entry_and_files_are_deleted_then_relisted(env, remote, tmp_path):
+    write_netkan(env.netkan, "Mod")
+    write_netkan(env.netkan, "Bb", kref="#/ckan/github/Wobbly-CWAN/RepoB/x")
+    remote.repo("Repo", {"icon.png": png((128, 128))}, {"a.png": png((500, 500))})
+    remote.repo("RepoB", {"icon.png": png((100, 100))})
+    assert publish(env, tmp_path / "o1") == 0
+    first = json.loads((env.existing / "index.json").read_text())["mods"]
+    files = files_under(env.existing)
+    spec = (env.netkan / "Mod.netkan").read_text()
+
+    (env.netkan / "Mod.netkan").write_text(STUB)
+    remote.calls.clear()
+    assert publish(env, tmp_path / "o2") == 0
+    assert list(json.loads((env.existing / "index.json").read_text())["mods"]) == ["Bb"]
+    assert not (env.existing / "Mod").exists()
+    assert not any("repos/Wobbly-CWAN/Repo/" in c for c in remote.calls)
+    assert publish(env, tmp_path / "o3") == 0
+    assert not (env.existing / "Mod").exists()
+
+    (env.netkan / "Mod.netkan").write_text(spec)
+    assert publish(env, tmp_path / "o4") == 0
+    assert json.loads((env.existing / "index.json").read_text())["mods"] == first
+    assert files_under(env.existing) == files
+
+
+@pytest.mark.parametrize("broken", [STUB + "reason: typo\n", "identifier: Mod\nstatus: delsited\n"])
+def test_broken_stub_fails_build_and_apply(env, remote, tmp_path, broken):
+    write_netkan(env.netkan, "Mod")
+    remote.repo("Repo", {"icon.png": png((128, 128))})
+    assert publish(env, tmp_path / "o1") == 0
+    before = files_under(env.existing)
+    env.build(tmp_path / "o2")
+    (env.netkan / "Mod.netkan").write_text(broken)
+    assert media.main(["build", "--netkan-dir", str(env.netkan), "--media-dir", str(env.media),
+                       "--existing", str(env.existing), "--out", str(tmp_path / "o3")]) == 1
+    assert not (tmp_path / "o3").exists()
+    assert media.main(["apply", "--out", str(tmp_path / "o2"), "--repo", str(env.existing),
+                       "--netkan-dir", str(env.netkan)]) == 1
+    assert files_under(env.existing) == before
+
+
+def test_delisting_refuses_symlinked_folder(tmp_path):
+    out, _ = make_out(tmp_path)
+    repo = tmp_path / "repo"; repo.mkdir()
+    victim = tmp_path / "victim"; victim.mkdir()
+    (victim / "f").write_text("keep")
+    os.symlink(victim, repo / "Gone")
+    nk = tmp_path / "nk"; nk.mkdir()
+    (nk / "Mod.netkan").write_text("identifier: Mod\n")
+    (nk / "Gone.netkan").write_text("identifier: Gone\nstatus: delisted\n")
+    argv = ["apply", "--out", str(out), "--repo", str(repo), "--netkan-dir", str(nk)]
+    assert media.main(argv) == 1
+    assert (victim / "f").read_text() == "keep" and not (repo / "index.json").exists()
+    (repo / "Gone").unlink()
+    (repo / "Gone").mkdir()
+    os.symlink(victim / "f", repo / "Gone" / "link")
+    assert media.main(argv) == 1
+    assert (victim / "f").read_text() == "keep" and not (repo / "index.json").exists()
+
+
 # ----------------------------------------------------------------- prepare
 
 def test_prepare(tmp_path):

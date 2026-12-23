@@ -32,9 +32,14 @@ jobs:
           mkdir -p out .cache
           git diff --name-only --no-renames --diff-filter=AM "$BASE" "$GITHUB_SHA" -- 'NetKAN/*.netkan' > changed.txt
           cat changed.txt
+          delisted=$(python3 scripts/delist.py list --netkan-dir NetKAN)
           fail=0
           while IFS= read -r f; do
             [ -n "$f" ] || continue
+            if printf '%s\n' "$delisted" | grep -qxF -- "$(basename "$f" .netkan)"; then
+              echo "$f is delisted, skipping"
+              continue
+            fi
             echo "::group::$f"
             if ./netkan --game WobblyLife --github-token "$GITHUB_TOKEN" --cachedir .cache --outputdir out "$f"; then
               :
@@ -58,3 +63,24 @@ jobs:
           path: out
           retention-days: 7
           if-no-files-found: ignore
+
+  delisting:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install requirements
+        run: pip install -r scripts/requirements.txt
+      - name: Check delistings
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -o pipefail
+          mkdir "$RUNNER_TEMP/base"
+          git archive "$BASE" NetKAN | tar -x -C "$RUNNER_TEMP/base"
+          python scripts/delist.py check --netkan-dir NetKAN --base "$RUNNER_TEMP/base"

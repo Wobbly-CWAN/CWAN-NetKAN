@@ -38,6 +38,36 @@ Example, for a mod released from GitHub (not added yet, since ModdingToolkit has
 #     install_to: BepInEx/plugins
 ```
 
+## Delisting
+
+A delisted mod keeps its `NetKAN/<Identifier>.netkan`, with the contents replaced by a stub, so the identifier stays taken:
+
+```yaml
+identifier: AlphaMod
+status: delisted
+reason: author
+since: 2026-12-23
+```
+
+`reason` is `author` (the default) or `harmful`, and `since` is optional. Nothing else may be in the file except comments. The publish job then removes every version from CWAN-meta and lists the mod in CWAN-meta's `delisted.json`, and the images job removes its pictures from CWAN-media. Git history keeps all of it.
+
+A stub with a mistake in it stops both jobs before they change anything, for every mod, until it is fixed.
+
+To delist:
+
+1. The request comes from the account that publishes the mod. Otherwise ask for proof. A harmful mod needs no request.
+2. Replace the contents of the `.netkan` with the stub, on GitHub's website or with `python3 scripts/delist.py mark <Identifier>` (add `--reason harmful` for a harmful mod). Commit to `main`.
+3. Wait for "Inflate and publish" and "Publish mod images" to go green. Check that `CWAN-meta/<Identifier>/` is gone and `delisted.json` has the mod.
+4. If you edited on the website, delete `media/<Identifier>/`. Clear the bot's downloaded copies: `gh cache delete --all -R Wobbly-CWAN/CWAN-NetKAN`.
+5. If `mark` or the pull request check named mods that depend on it, tell their authors.
+6. Reply in the issue and close it. For a harmful mod, also report it to GitHub and post a notice where players will see it, since CWAN itself may not tell them.
+
+To relist:
+
+1. The same account asks. After a harmful delisting, review the mod again first.
+2. Restore the old file: `git log -- NetKAN/<Identifier>.netkan`, then `git checkout <commit before the stub> -- NetKAN/<Identifier>.netkan`. Do the same for `media/<Identifier>/` if it had one. Commit.
+3. The bot publishes the newest release. Older versions come back only through a manual run with `releases` set.
+
 ## Images (icon and screenshots)
 
 A mod can have an icon and up to 5 screenshots. CWAN looks for them in this order and uses the first source that applies:
