@@ -1,0 +1,28 @@
+identifier: VehicleHandling
+name: Vehicle Handling
+abstract: Cars and motorcycles that spin out and tip over less, planes that slow in a climb and glide when they stall, and planes and helicopters you steer without the camera. With settings.
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/VehicleHandling
+  repository: https://github.com/Wobbly-CWAN/VehicleHandling
+  bugtracker: https://github.com/Wobbly-CWAN/VehicleHandling/issues
+$kref: '#/ckan/github/Wobbly-CWAN/VehicleHandling/asset_match/VehicleHandling-[0-9].*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# The host's game moves the vehicles, so the handling follows the host. The camera and the aircraft steering work on each player's own PC.
+x_cwan_network: host
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.4.7
+install:
+  - find: VehicleHandling
+    install_to: BepInEx/plugins
