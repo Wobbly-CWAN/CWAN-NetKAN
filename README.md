@@ -38,6 +38,33 @@ Example, for a mod released from GitHub (not added yet, since ModdingToolkit has
 #     install_to: BepInEx/plugins
 ```
 
+## PC Game Pass (IL2CPP) builds
+
+The PC Game Pass edition of Wobbly Life runs IL2CPP code with BepInEx 6, so a code mod needs a separate build for it. Each code mod then has two catalog entries: `<Identifier>` for Steam and `<Identifier>-IL2CPP` for Game Pass. CWAN shows only the one that fits the player's install.
+
+You don't write the second netkan. Release a zip named `<Identifier>-IL2CPP-<version>.zip` next to the Steam zip (WobblyCWAN.Sdk's `CwanPack` makes both). Your plugin must have a hard dependency on the toolkit, `[BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]`, and your netkan must depend on `ModdingToolkit`: on Game Pass the toolkit keeps modded saves away from the player's Xbox cloud saves. Once a maintainer has tested the zip on Game Pass, they add this to your netkan:
+
+    x_cwan_il2cpp: true
+
+or a mapping when the Game Pass entry needs different game versions or a different abstract:
+
+    x_cwan_il2cpp:
+      game_version_min: '1.2'
+      game_version_max: '1.2'
+
+The build generates the Game Pass netkan from yours: the same files and fields, the `-IL2CPP` zip, and dependencies on `BepInEx-IL2CPP`, `ModdingToolkit-IL2CPP` (0.4.10 or later) and `WobblyLife-IL2CPP`. Your `asset_match` must look like `<Name>-[0-9][^/]*\.zip$`. Run `python3 -I scripts/editions.py expand --netkan-dir NetKAN --out /tmp/out` to see the result.
+
+A mod with no code (maps, assets, outfits) has one entry for both editions. Nothing is generated for it. If it needs a code mod, for example the toolkit, write the `any_of` over both ids yourself, with no edition dependency:
+
+    depends:
+      - any_of:
+          - name: ModdingToolkit
+            min_version: 0.4.9
+          - name: ModdingToolkit-IL2CPP
+            min_version: 0.4.10
+
+CWAN installs whichever of the two fits the player's game. Game Pass toolkits start at 0.4.10. A plain `depends: ModdingToolkit` would hide your mod from Game Pass players.
+
 ## Images (icon and screenshots)
 
 A mod can have an icon and up to 5 screenshots. CWAN looks for them in this order and uses the first source that applies:

@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'NetKAN/**'
+      - 'scripts/editions.py'
   workflow_dispatch:
     inputs:
       identifier:
@@ -47,6 +48,10 @@ jobs:
         run: |
           curl -fsSL -o netkan https://github.com/Wobbly-CWAN/CWAN/releases/latest/download/netkan-linux-x64
           chmod +x netkan
+      - name: Expand editions
+        run: |
+          pip install -r scripts/requirements.txt
+          python3 -I scripts/editions.py expand --netkan-dir NetKAN --out build/NetKAN || echo "EXPAND_FAILED=1" >> "$GITHUB_ENV"
       - name: Inflate
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -59,9 +64,9 @@ jobs:
           mkdir -p out .cache
           if [ -n "$IDENTIFIER" ]; then
             case "$IDENTIFIER" in *[!A-Za-z0-9_.-]*) echo "::error::bad identifier"; exit 1;; esac
-            files=("NetKAN/$IDENTIFIER.netkan")
+            files=("build/NetKAN/$IDENTIFIER.netkan")
           else
-            files=(NetKAN/*.netkan)
+            files=(build/NetKAN/*.netkan)
           fi
           fail=0
           for f in "${files[@]}"; do
@@ -69,6 +74,7 @@ jobs:
             echo "::group::$f"
             rm -f out/*.ckan
             if ./netkan --game WobblyLife --github-token "$GITHUB_TOKEN" --cachedir .cache --outputdir out --releases "$releases" "$f"; then
+              python3 -I scripts/editions.py prune --ckan-dir out || fail=1
               for c in out/*.ckan; do
                 [ -e "$c" ] || continue
                 id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["identifier"])' "$c") || { echo "::error file=$f::cannot read identifier"; fail=1; continue; }
@@ -107,4 +113,4 @@ jobs:
         run: chmod -R a+r .cache || true
       - name: Fail if any spec failed
         if: ${{ always() }}
-        run: '[ "${FAILED:-1}" = 0 ]'
+        run: '[ "${FAILED:-1}" = 0 ] && [ -z "${EXPAND_FAILED:-}" ]'
