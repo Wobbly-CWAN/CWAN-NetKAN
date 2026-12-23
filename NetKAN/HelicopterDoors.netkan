@@ -11,7 +11,7 @@ resources:
   homepage: https://github.com/Wobbly-CWAN/HelicopterDoors
   repository: https://github.com/Wobbly-CWAN/HelicopterDoors
   bugtracker: https://github.com/Wobbly-CWAN/HelicopterDoors/issues
-$kref: '#/ckan/github/Wobbly-CWAN/HelicopterDoors/asset_match/HelicopterDoors-[0-9][^/]*\.zip$'
+$kref: '#/ckan/github/Wobbly-CWAN/HelicopterDoors/asset_match/HelicopterDoors-.*\.zip$'
 x_netkan_github:
   prereleases: false
 x_netkan_version_edit:

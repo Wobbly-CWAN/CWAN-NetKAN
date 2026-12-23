@@ -3,7 +3,6 @@ on:
   pull_request:
     paths:
       - 'NetKAN/**'
-      - 'scripts/editions.py'
 
 permissions:
   contents: read
@@ -25,10 +24,6 @@ jobs:
         run: |
           curl -fsSL -o netkan https://github.com/Wobbly-CWAN/CWAN/releases/latest/download/netkan-linux-x64
           chmod +x netkan
-      - name: Expand editions
-        run: |
-          pip install -r scripts/requirements.txt
-          python3 -I scripts/editions.py expand --netkan-dir NetKAN --out build/NetKAN || echo "EXPAND_FAILED=1" >> "$GITHUB_ENV"
       - name: Inflate and validate changed specs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -36,19 +31,7 @@ jobs:
         run: |
           mkdir -p out .cache
           git diff --name-only --no-renames --diff-filter=AM "$BASE" "$GITHUB_SHA" -- 'NetKAN/*.netkan' > changed.txt
-          # The changed specs' expanded copies, and every Game Pass twin: flagging one spec changes others' twins.
-          {
-            while IFS= read -r f; do
-              [ -n "$f" ] || continue
-              id=$(basename "$f" .netkan)
-              echo "build/NetKAN/$id.netkan"
-              if [ -f "build/NetKAN/$id-IL2CPP.netkan" ]; then echo "build/NetKAN/$id-IL2CPP.netkan"; fi
-            done < changed.txt
-            for f in build/NetKAN/*-IL2CPP.netkan; do
-              if [ -f "$f" ]; then echo "$f"; fi
-            done
-          } | sort -u > expanded.txt
-          cat expanded.txt
+          cat changed.txt
           fail=0
           while IFS= read -r f; do
             [ -n "$f" ] || continue
@@ -59,13 +42,11 @@ jobs:
               echo "::error file=$f::inflation failed"; fail=1
             fi
             echo "::endgroup::"
-          done < expanded.txt
-          python3 -I scripts/editions.py prune --ckan-dir out || fail=1
+          done < changed.txt
           for c in out/*.ckan; do
             [ -e "$c" ] || continue
             ./netkan --game WobblyLife --github-token "$GITHUB_TOKEN" --cachedir .cache --validate-ckan "$c" || { echo "::error file=$c::validation failed"; fail=1; }
           done
-          [ -z "${EXPAND_FAILED:-}" ] || fail=1
           exit $fail
       - name: Make cache readable
         if: ${{ always() }}

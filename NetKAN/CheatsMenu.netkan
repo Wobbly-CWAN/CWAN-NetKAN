@@ -27,7 +27,3 @@ depends:
 install:
   - find: CheatsMenu
     install_to: BepInEx/plugins
-x_cwan_il2cpp:
-  game_version_min: '1.2'
-  game_version_max: '1.2'
-  abstract: Cheats for free-roam worlds, switched on per world by the host. Infinite money, no job time limits, no knockouts, no drowning, presents, museum artifacts and uncaught fish on the map, easier fishing, disco and arcade games, unlock all shop clothes and vehicles, teleport to the map marker, travel to Space, and the arcade's spawn menu, noclip, speed, jump and time. Weather can't be changed on Game Pass yet.

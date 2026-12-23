@@ -492,54 +492,6 @@ def load_existing_index(existing):
     return {}
 
 
-# A netkan with x_cwan_il2cpp gets a Game Pass twin (editions.py), <Identifier>-IL2CPP, which has no file in NetKAN/.
-# Its images are the same, stored again under its own folder: the client wants folder == identifier.
-TWIN_SUFFIX = "-IL2CPP"
-TWIN_FLAG_RE = re.compile(r"^x_cwan_il2cpp[ \t]*:(?![ \t]*(?:false|null|~)?[ \t]*$)|^x_cwan_il2cpp[ \t]*:[ \t]*\n[ \t]+\S",
-                          re.MULTILINE)  # stdlib only: check and apply run without PyYAML
-
-
-def twin_ids(netkan_dir):
-    """{identifier: twin identifier} for the flagged netkans without a hand-written twin."""
-    found = {}
-    for p in Path(netkan_dir).glob("*.netkan"):
-        try:
-            text = p.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            continue
-        if TWIN_FLAG_RE.search(text) and not p.with_name(f"{p.stem}{TWIN_SUFFIX}.netkan").exists():
-            found[p.stem] = p.stem + TWIN_SUFFIX
-    return found
-
-
-def copy_to_twin(ident, twin, entry, existing, out):
-    """The twin's index entry: the same images under <twin>/. Returns (entry, number of new files)."""
-    n = 0
-
-    def one(rel):
-        nonlocal n
-        new = f"{twin}/{rel.split('/', 1)[1]}"
-        dest = os.path.join(out, new)
-        if not os.path.isfile(os.path.join(existing, new)) and not os.path.isfile(dest):
-            src = os.path.join(out, rel)
-            if not os.path.isfile(src):
-                src = os.path.join(existing, rel)
-            with open(src, "rb") as f:
-                blob = f.read()
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            with open(dest, "wb") as f:
-                f.write(blob)
-            n += 1
-        return new
-
-    copy = {}
-    if "icon" in entry:
-        copy["icon"] = one(entry["icon"])
-    if "screenshots" in entry:
-        copy["screenshots"] = [one(r) for r in entry["screenshots"]]
-    return copy, n
-
-
 def cmd_build(args):
     netkan_dir, media_dir, existing, out = args.netkan_dir, args.media_dir, args.existing, args.out
     if os.path.isdir(out) and os.listdir(out):
@@ -578,17 +530,6 @@ def cmd_build(args):
             mods[ident] = entry
         summary.append((ident, f"{label}: icon={'yes' if 'icon' in entry else 'no'} "
                                f"screenshots={len(entry.get('screenshots', []))}", len(writes)))
-    for ident, twin in sorted(twin_ids(netkan_dir).items()):
-        if ident not in mods:
-            continue
-        try:
-            entry, n = copy_to_twin(ident, twin, mods[ident], existing, out)
-        except OSError as e:   # a kept previous entry whose file is gone
-            log(f"{twin}: warning: {e}; no images")
-            continue
-        mods[twin] = entry
-        n_new += n
-        summary.append((twin, f"copy of {ident}", n))
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "index.json"), "w", encoding="utf-8") as f:
         f.write(canonical_index({"spec": 1, "mods": mods}))
@@ -808,7 +749,7 @@ def check_tree(out, existing, netkan_ids=None):
 def netkan_ids_from(d):
     if not d:
         return None
-    return {p.stem for p in Path(d).glob("*.netkan")} | set(twin_ids(d).values())
+    return {p.stem for p in Path(d).glob("*.netkan")}
 
 
 def cmd_check(args):
