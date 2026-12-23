@@ -1,0 +1,30 @@
+identifier: Disasters
+name: Disasters
+abstract: 'Tornados for Wobbly Life: they pull in cars, props and anyone without a roof. Single player and split screen for now. More disasters to come.'
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version_min: '0.9'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/Disasters
+  repository: https://github.com/Wobbly-CWAN/Disasters
+  bugtracker: https://github.com/Wobbly-CWAN/Disasters/issues
+$kref: '#/ckan/github/Wobbly-CWAN/Disasters/asset_match/Disasters-[0-9][^/]*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# The host's game runs the tornados.
+x_cwan_network: host
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    # Keep this the same as <ToolkitVersion> in the csproj (CwanPack checks it).
+    min_version: 0.4.8
+install:
+  - find: Disasters
+    install_to: BepInEx/plugins
