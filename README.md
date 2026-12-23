@@ -73,6 +73,8 @@ A mod can have an icon and up to 5 screenshots. CWAN looks for them in this orde
 2. For mods whose `$kref` points at a `Wobbly-CWAN/<repo>` repository (and with no `media/<Identifier>/` folder): `icon.*` in the repo root and the files in its `screenshots/` folder, on the default branch.
 3. Otherwise the mod has no images.
 
+The Game Pass twin of a mod (`<Identifier>-IL2CPP`, from `x_cwan_il2cpp`) gets the same images, copied into its own folder by the build. Don't add a `media/<Identifier>-IL2CPP/` folder.
+
 File rules:
 
 - Icon: square and at least 128 px. It is padded to a square if it is not, and resized to a 128x128 PNG.
