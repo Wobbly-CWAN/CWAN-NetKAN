@@ -23,7 +23,7 @@ x_cwan_network: host
 depends:
   - name: BepInEx
   - name: ModdingToolkit
-    min_version: 0.4.7
+    min_version: 0.4.9
 install:
   - find: CheatsMenu
     install_to: BepInEx/plugins
