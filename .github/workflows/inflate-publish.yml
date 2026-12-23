@@ -29,6 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # not the commit that started the run: re-running an old run would undo later delistings
+          ref: main
       - name: Check out CWAN-meta
         uses: actions/checkout@v7
         with:
@@ -94,9 +97,20 @@ jobs:
       - name: Commit and push
         run: |
           cd meta
+          [ -e .git ] || { echo "::error::meta is not a git checkout"; exit 1; }
           git config user.name cwan-bot
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
+          # Only a delisting may delete anything. A bad checkout must never empty the catalog.
+          delisted=$(python3 ../scripts/delist.py list --netkan-dir ../NetKAN)
+          git -c core.quotePath=false diff --cached --name-only --no-renames --diff-filter=D > "$RUNNER_TEMP/deleted.txt"
+          while IFS= read -r f; do
+            case "$f" in */*.ckan) id=${f%%/*};; *) id=;; esac
+            if [ -z "$id" ] || ! printf '%s\n' "$delisted" | grep -qxF -- "$id"; then
+              echo "::error::refusing to delete $f: it does not belong to a delisted mod"
+              exit 1
+            fi
+          done < "$RUNNER_TEMP/deleted.txt"
           if git diff --cached --quiet; then
             echo "No changes"
           else

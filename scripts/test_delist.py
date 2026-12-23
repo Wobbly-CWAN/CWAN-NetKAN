@@ -182,8 +182,21 @@ def make_base(env, specs):
 def test_check_ok(env, capsys):
     env.spec("AlphaMod", STUB)
     env.spec("BetaMod")
-    assert env.check(make_base(env, {"AlphaMod": None, "BetaMod": None})) == 0
+    assert env.check(make_base(env, {"AlphaMod": STUB, "BetaMod": None})) == 0
     assert "::" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("base, text", [({"AlphaMod": None}, "This delists AlphaMod"), ({}, "adds a stub for AlphaMod")])
+def test_check_warns_on_delisting(env, capsys, base, text):
+    env.spec("AlphaMod", STUB)
+    assert env.check(make_base(env, base)) == 0
+    assert text in capsys.readouterr().out
+
+
+def test_unreadable_text_is_not_a_stub(env):
+    env.spec("AlphaMod", STUB)
+    (env.netkan / "BetaMod.netkan").write_bytes(b"identifier: BetaMod\nname: \xff\n")
+    assert list(delist.load_stubs(env.netkan)) == ["AlphaMod"]
 
 
 def test_check_errors(env, capsys):

@@ -521,6 +521,9 @@ def cmd_build(args):
         if not isinstance(ident, str) or not ID_RE.fullmatch(ident):
             log(f"skip {path.name}: invalid identifier {ident!r}")
             continue
+        if ident in stubs:
+            log(f"skip {path.name}: {ident} is delisted")
+            continue
         log(f"{ident}:")
         try:
             label, icon_getter, shot_getters = resolve_source(ident, spec.get("$kref"), media_dir)

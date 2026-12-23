@@ -71,8 +71,8 @@ def parse_stub(text, stem=None):
 
 def read_stub(path):
     try:
-        text = Path(path).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as e:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError as e:
         raise StubError(f"cannot read: {e}") from e
     return parse_stub(text, Path(path).stem)
 
@@ -231,17 +231,24 @@ def cmd_check(args):
                 errors.append((f"{stem}.netkan", f"provides {name}, which is delisted"))
         for name in sorted(set(_names(spec.get("depends"))) & stubs):
             warnings.append((f"{stem}.netkan", f"{stem} depends on {name}, which is delisted"))
+    was_listed = set()
     for path in netkan_files(Path(args.base) / "NetKAN"):
         try:
             was_stub = read_stub(path) is not None
         except StubError:
             was_stub = True
+        if not was_stub:
+            was_listed.add(path.stem)
         now = Path(args.netkan_dir) / path.name
         if was_stub and path.stem not in stubs:
             # a stub that is broken now is already an error above
             if not any(name == path.name for name, _ in errors):
                 what = "" if now.exists() else " Its file was removed, which frees the identifier."
                 warnings.append((path.name, f"{path.stem} was delisted. Only its author may relist it.{what}"))
+    for stem in sorted(stubs):
+        what = "This delists" if stem in was_listed else "This adds a stub for"
+        if stem in was_listed or not (Path(args.base) / "NetKAN" / f"{stem}.netkan").exists():
+            warnings.append((f"{stem}.netkan", f"{what} {stem}. Merge only if its author asked, or it is harmful."))
     for name, text in warnings:
         print(f"::warning file=NetKAN/{name}::{text}")
     for name, text in errors:

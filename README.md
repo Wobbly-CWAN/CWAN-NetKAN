@@ -65,8 +65,9 @@ To delist:
 To relist:
 
 1. The same account asks. After a harmful delisting, review the mod again first.
-2. Restore the old file: `git log -- NetKAN/<Identifier>.netkan`, then `git checkout <commit before the stub> -- NetKAN/<Identifier>.netkan`. Do the same for `media/<Identifier>/` if it had one. Commit.
-3. The bot publishes the newest release. Older versions come back only through a manual run with `releases` set.
+2. Restore the old file: `git log -- NetKAN/<Identifier>.netkan`, then `git checkout <commit before the stub> -- NetKAN/<Identifier>.netkan`. Do the same for `media/<Identifier>/` if it had one. Commit and push to `main`.
+3. The bot publishes the newest release and its pictures.
+4. Bring the older versions back from CWAN-meta's history, after step 3 is green (before that, the bot would delete them again). In an up-to-date CWAN-meta clone (`git pull` first): `git log --diff-filter=D --oneline -- <Identifier>/`, take the newest commit (listed first), then `git checkout <that commit>^ -- <Identifier>/`, commit and push. Don't use a manual run with `releases` for this: it gives old versions today's requirements.
 
 ## Images (icon and screenshots)
 
