@@ -23,7 +23,7 @@ x_cwan_network: local
 depends:
   - name: BepInEx
   - name: ModdingToolkit
-    min_version: 0.4.2
+    min_version: 0.4.8
 install:
   - find: EasyButtons
     install_to: BepInEx/plugins
