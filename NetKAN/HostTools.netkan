@@ -1,0 +1,29 @@
+identifier: HostTools
+name: Host Tools
+abstract: Bigger online games and host admin, with players who don't have the mod joining as usual. Up to 16 players, close joins, kick and ban with a message, announcements, staff-only trips, a phone-box wait, time and weather locks, and an audit log. Host only, and only in custom games; the game's own Host button stays vanilla.
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version_min: '1.2'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/HostTools
+  repository: https://github.com/Wobbly-CWAN/HostTools
+  bugtracker: https://github.com/Wobbly-CWAN/HostTools/issues
+$kref: '#/ckan/github/Wobbly-CWAN/HostTools/asset_match/HostTools-[0-9].*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# Only the host needs it; everyone else joins with the vanilla game.
+x_cwan_network: host
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.4.10
+install:
+  - find: HostTools
+    install_to: BepInEx/plugins
