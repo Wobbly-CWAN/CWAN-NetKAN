@@ -24,7 +24,7 @@ depends:
   - name: BepInEx
   - name: ModdingToolkit
     # Keep this the same as <ToolkitVersion> in the csproj (CwanPack checks it).
-    min_version: 0.4.8
+    min_version: 0.5.0
 install:
   - find: Disasters
     install_to: BepInEx/plugins
