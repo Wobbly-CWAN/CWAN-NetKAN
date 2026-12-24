@@ -315,6 +315,33 @@ def test_idempotent(env, remote):
     assert first == second
 
 
+def test_game_pass_twin_gets_its_own_copies(env, remote):
+    write_netkan(env.netkan, "Mod")
+    with open(env.netkan / "Mod.netkan", "a") as f:
+        f.write("x_cwan_il2cpp:\n  game_version_min: '1.2'\n")
+    write_netkan(env.netkan, "Plain")
+    remote.repo("Repo", {"icon.png": png((128, 128))}, {"s.png": png((400, 300))})
+    mods = env.build()["mods"]
+    assert set(mods) == {"Mod", "Mod-IL2CPP", "Plain"}
+    mod, twin = mods["Mod"], mods["Mod-IL2CPP"]
+    assert twin["icon"] == mod["icon"].replace("Mod/", "Mod-IL2CPP/")
+    assert twin["screenshots"] == [r.replace("Mod/", "Mod-IL2CPP/") for r in mod["screenshots"]]
+    for a, b in zip([mod["icon"], *mod["screenshots"]], [twin["icon"], *twin["screenshots"]]):
+        assert (env.out / a).read_bytes() == (env.out / b).read_bytes()
+    check = ["check", "--out", str(env.out), "--existing", str(env.existing), "--netkan-dir", str(env.netkan)]
+    assert media.main(check) == 0
+    assert media.main(["apply", "--out", str(env.out), "--repo", str(env.existing),
+                       "--netkan-dir", str(env.netkan)]) == 0
+    # a second build finds everything in the repo and writes no image again
+    out = env.out.parent / "again"
+    assert env.build(out)["mods"] == mods
+    assert files_under(out) == ["index.json"]
+    # without the flag the twin goes, and check refuses an index that still names it
+    write_netkan(env.netkan, "Mod")
+    assert "Mod-IL2CPP" not in env.build(env.out.parent / "unflagged")["mods"]
+    assert media.main(check) == 1
+
+
 def test_transient_keeps_previous_and_404_removes(env, remote):
     write_netkan(env.netkan, "Mod")
     remote.repo("Repo", {"icon.png": png((128, 128))})
