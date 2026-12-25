@@ -25,6 +25,7 @@ LINE_RE = re.compile(r"([A-Za-z_]+):(.*)")
 VALUE_RE = re.compile(r"""\s*(?:'([^'"]*)'|"([^'"]*)"|([^'"\s#]*))(?:\s+#.*|\s*)""")
 KEYS = ("identifier", "status", "reason", "since")
 REASONS = ("author", "harmful")
+TWIN = "-IL2CPP"
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -99,6 +100,12 @@ def load_stubs(netkan_dir):
     return stubs
 
 
+def with_twins(stubs):
+    """Delisting X delists its Game Pass twin X-IL2CPP too (scripts/editions.py generates it, so it has no file here)."""
+    twins = {i + TWIN: s for i, s in stubs.items() if not i.endswith(TWIN)}
+    return {**twins, **stubs}
+
+
 def _mode(path):
     try:
         return os.lstat(path).st_mode
@@ -107,13 +114,13 @@ def _mode(path):
 
 
 def cmd_list(args):
-    for ident in load_stubs(args.netkan_dir):
+    for ident in with_twins(load_stubs(args.netkan_dir)):
         print(ident)
     return 0
 
 
 def cmd_apply(args):
-    stubs = load_stubs(args.netkan_dir)
+    stubs = with_twins(load_stubs(args.netkan_dir))
     meta = Path(args.meta)
     if not meta.is_dir():
         raise StubError(f"{meta} is not a directory")

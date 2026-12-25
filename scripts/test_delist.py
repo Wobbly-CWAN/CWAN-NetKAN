@@ -107,15 +107,15 @@ def test_apply_and_list(env, capsys):
     after = files_under(env.meta)
     listed = after.pop("delisted.json")
     assert after == before and not (env.meta / "AlphaMod").exists()
-    assert json.loads(listed) == {"spec": 1, "mods": {
-        "AlphaMod": {"status": "delisted", "reason": "author", "since": "2026-12-23"}}}
+    gone = {"status": "delisted", "reason": "author", "since": "2026-12-23"}
+    assert json.loads(listed) == {"spec": 1, "mods": {"AlphaMod": gone, "AlphaMod-IL2CPP": gone}}
     assert listed.endswith(b"}\n")
     snapshot = files_under(env.meta)
     assert env.apply() == 0
     assert files_under(env.meta) == snapshot
     capsys.readouterr()
     assert delist.main(["list", "--netkan-dir", str(env.netkan)]) == 0
-    assert capsys.readouterr().out == "AlphaMod\n"
+    assert capsys.readouterr().out == "AlphaMod-IL2CPP\nAlphaMod\n"
 
 
 def test_apply_writes_empty_list(env):
@@ -131,7 +131,19 @@ def test_apply_never_listed_and_keeps_other_files(env):
     (env.meta / "AlphaMod" / "note.txt").write_text("keep")
     assert env.apply() == 0
     assert sorted(files_under(env.meta)) == ["AlphaMod/note.txt", "delisted.json"]
-    assert set(env.listed()["mods"]) == {"AlphaMod", "NeverMod"}
+    assert set(env.listed()["mods"]) == {"AlphaMod", "AlphaMod-IL2CPP", "NeverMod", "NeverMod-IL2CPP"}
+
+
+def test_apply_steam_entry_delisted_twin_removed(env):
+    env.spec("AlphaMod", STUB)
+    env.spec("BetaMod")
+    for ident in ("AlphaMod", "AlphaMod-IL2CPP", "BetaMod", "BetaMod-IL2CPP"):
+        env.ckan(ident, "1.0.0")
+    assert env.apply() == 0
+    assert sorted(files_under(env.meta)) == [
+        "BetaMod-IL2CPP/BetaMod-IL2CPP-1.0.0.ckan", "BetaMod/BetaMod-1.0.0.ckan", "delisted.json"]
+    assert not (env.meta / "AlphaMod-IL2CPP").exists()
+    assert set(env.listed()["mods"]) == {"AlphaMod", "AlphaMod-IL2CPP"}
 
 
 def test_apply_bad_stub_writes_nothing(env):
