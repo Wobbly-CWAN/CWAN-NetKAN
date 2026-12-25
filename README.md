@@ -78,6 +78,8 @@ since: 2026-12-23
 
 `reason` is `author` (the default) or `harmful`, and `since` is optional. Nothing else may be in the file except comments. The publish job then removes every version from CWAN-meta and lists the mod in CWAN-meta's `delisted.json`, and the images job removes its pictures from CWAN-media. Git history keeps all of it.
 
+Delisting `<Identifier>` also delists its Game Pass entry `<Identifier>-IL2CPP`: you write one stub, and `delisted.json` lists both. To delist only the Game Pass entry, leave the mod's `.netkan` alone and add a stub `NetKAN/<Identifier>-IL2CPP.netkan` with `identifier: <Identifier>-IL2CPP`. Players who have a delisted mod are told, so a stub is not the way to take back an entry that was published by mistake.
+
 A stub with a mistake in it stops both jobs before they change anything, for every mod, until it is fixed.
 
 To delist:
@@ -94,7 +96,7 @@ To relist:
 1. The same account asks. After a harmful delisting, review the mod again first.
 2. Restore the old file: `git log -- NetKAN/<Identifier>.netkan`, then `git checkout <commit before the stub> -- NetKAN/<Identifier>.netkan`. Do the same for `media/<Identifier>/` if it had one. Commit and push to `main`.
 3. The bot publishes the newest release and its pictures.
-4. Bring the older versions back from CWAN-meta's history, after step 3 is green (before that, the bot would delete them again). In an up-to-date CWAN-meta clone (`git pull` first): `git log --diff-filter=D --oneline -- <Identifier>/`, take the newest commit (listed first), then `git checkout <that commit>^ -- <Identifier>/`, commit and push. Don't use a manual run with `releases` for this: it gives old versions today's requirements.
+4. Bring the older versions back from CWAN-meta's history, after step 3 is green (before that, the bot would delete them again). In an up-to-date CWAN-meta clone (`git pull` first): `git log --diff-filter=D --oneline -- <Identifier>/`, take the newest commit (listed first), then `git checkout <that commit>^ -- <Identifier>/`, commit and push. Do the same for `<Identifier>-IL2CPP/` if it had a Game Pass entry. Don't use a manual run with `releases` for this: it gives old versions today's requirements.
 
 ## Images (icon and screenshots)
 

@@ -672,6 +672,23 @@ def test_delisted_has_no_entry_and_files_are_deleted_then_relisted(env, remote, 
     assert files_under(env.existing) == files
 
 
+@pytest.mark.parametrize("stub, gone, left", [
+    ("Mod", {"Mod", "Mod-IL2CPP"}, set()),
+    ("Mod-IL2CPP", {"Mod-IL2CPP"}, {"Mod"}),
+])
+def test_delisting_removes_the_game_pass_images(env, remote, tmp_path, stub, gone, left):
+    write_netkan(env.netkan, "Mod")
+    with open(env.netkan / "Mod.netkan", "a") as f:
+        f.write("x_cwan_il2cpp: true\n")
+    remote.repo("Repo", {"icon.png": png((128, 128))})
+    assert publish(env, tmp_path / "o1") == 0
+    assert (env.existing / "Mod-IL2CPP").is_dir()
+    (env.netkan / f"{stub}.netkan").write_text(f"identifier: {stub}\nstatus: delisted\n")
+    assert publish(env, tmp_path / "o2") == 0
+    assert set(json.loads((env.existing / "index.json").read_text())["mods"]) == left
+    assert not any((env.existing / i).exists() for i in gone)
+
+
 @pytest.mark.parametrize("broken", [STUB + "reason: typo\n", "identifier: Mod\nstatus: delsited\n"])
 def test_broken_stub_fails_build_and_apply(env, remote, tmp_path, broken):
     write_netkan(env.netkan, "Mod")

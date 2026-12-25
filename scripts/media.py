@@ -864,7 +864,7 @@ def cmd_apply(args):
         return 1
     repo = args.repo
     try:
-        stubs = delist.load_stubs(args.netkan_dir) if args.netkan_dir else {}
+        stubs = delist.with_twins(delist.load_stubs(args.netkan_dir)) if args.netkan_dir else {}
     except delist.StubError as e:
         print(f"apply refused: broken delisting stub: {e}", file=sys.stderr)
         return 1
