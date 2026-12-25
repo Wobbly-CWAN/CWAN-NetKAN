@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-LOADER_MIN = "6.0.0-be.794-cwan.1"
+LOADER_MIN = "6.0.0-be.794-cwan.2"
 IL2CPP_TOOLKIT_MIN = "0.4.10"
 PAIRED_TOOLKIT = "ModdingToolkit"
 RELEASE_FLOORS = {PAIRED_TOOLKIT + "-IL2CPP": IL2CPP_TOOLKIT_MIN}
@@ -57,6 +57,11 @@ class SpecError(Exception):
     pass
 
 
+def is_stub(spec):
+    """A delisting stub. scripts/delist.py checks its format; netkan itself has no status field."""
+    return isinstance(spec, dict) and spec.get("status") == "delisted"
+
+
 class Skip(Exception):
     """No Game Pass entry for this spec; only a warning."""
 
@@ -78,6 +83,9 @@ class Catalog:
 
     def paired(self, name):
         return name in self.specs and FLAG in self.specs[name]
+
+    def delisted(self, name):
+        return is_stub(self.specs.get(name))
 
     def reaches_mono(self, ident, visited=None):
         """True if installing this id needs the Steam loader. An any_of counts only if every alternative does."""
@@ -141,6 +149,11 @@ def map_entry(catalog, entry, in_depends, in_any_of):
         entry["name"] = name + SUFFIX
         if name == PAIRED_TOOLKIT:
             floor_toolkit(entry)
+    elif catalog.delisted(name):
+        # a stub doesn't say whether the mod had a Game Pass build; an entry published earlier stays as it is
+        if in_depends and not in_any_of:
+            raise Skip(f"depends on {name}, which is delisted")
+        return None
     elif catalog.reaches_mono(name):
         if in_depends and not in_any_of:
             raise Skip(f"depends on {name}, which has no Game Pass build")
@@ -161,6 +174,8 @@ def twin_of(catalog, spec, netkan_dir):
         raise SpecError(f"{FLAG} must be true or a mapping")
 
     ident = spec["identifier"]
+    if catalog.delisted(ident + SUFFIX):
+        raise Skip("it is delisted")  # NetKAN/<Id>-IL2CPP.netkan is a stub: the Steam entry stays
     if ident.endswith(SUFFIX) or (Path(netkan_dir) / f"{ident}{SUFFIX}.netkan").exists():
         raise SpecError(f"{ident}{SUFFIX} can't be generated: the id is taken")
     if "provides" in spec:

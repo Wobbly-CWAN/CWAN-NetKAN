@@ -77,7 +77,7 @@ def test_modding_toolkit_twin(env):
         "$kref": "#/ckan/github/Wobbly-CWAN/ModdingToolkit/asset_match/ModdingToolkit-IL2CPP-[0-9][^/]*\\.zip$",
         "x_netkan_github": {"prereleases": False},
         "x_netkan_version_edit": {"find": "^v", "replace": "", "strict": False},
-        "depends": [{"name": "BepInEx-IL2CPP", "min_version": "6.0.0-be.794-cwan.1"},
+        "depends": [{"name": "BepInEx-IL2CPP", "min_version": "6.0.0-be.794-cwan.2"},
                     {"name": "WobblyLife-IL2CPP"}],
         "install": [{"find": "ModdingToolkit", "install_to": "BepInEx/plugins"}],
     }
@@ -204,6 +204,45 @@ def test_plain_dependency_without_flag_warns(env):
     out = env.run()
     assert "::warning file=NetKAN/Maps.netkan::Maps is hidden on Game Pass" in out
     assert (env.out / "Maps.netkan").read_text() == text
+
+
+STUB = "identifier: {0}\nstatus: delisted\nreason: author\nsince: 2026-12-25\n"
+
+
+def test_delisted_mod_is_passed_over_without_a_twin(env):
+    env.write("Foo", STUB.format("Foo"))
+    out = env.run()
+    assert "::" not in out
+    assert (env.out / "Foo.netkan").read_text() == STUB.format("Foo")  # the workflow skips it by name
+    assert "Foo-IL2CPP" not in env.names()
+    assert "ModdingToolkit-IL2CPP" in env.names()
+
+
+def test_only_the_game_pass_entry_delisted(env):
+    env.write("Foo", spec("Foo"))
+    env.write("Foo-IL2CPP", STUB.format("Foo-IL2CPP"))
+    out = env.run()
+    assert "::error" not in out and "Foo-IL2CPP not generated: it is delisted" in out
+    assert env.read("Foo")["identifier"] == "Foo"
+    assert (env.out / "Foo-IL2CPP.netkan").read_text() == STUB.format("Foo-IL2CPP")
+
+
+def test_relisted_mod_gets_its_twin_back(env):
+    env.write("Foo", STUB.format("Foo"))
+    env.run()
+    env.write("Foo", spec("Foo"))
+    env.run()
+    assert {"Foo", "Foo-IL2CPP"} <= set(env.names())
+
+
+def test_dependency_on_a_delisted_mod(env):
+    env.write("Foo", STUB.format("Foo"))
+    env.write("Needs", spec("Needs", depends=("BepInEx", "ModdingToolkit", "Foo")))
+    env.write("Likes", spec("Likes", extra="recommends:\n  - name: Foo\n"))
+    out = env.run()
+    assert "::error" not in out and "Needs-IL2CPP not generated: depends on Foo, which is delisted" in out
+    assert "Needs" in env.names() and "Needs-IL2CPP" not in env.names()
+    assert "recommends" not in env.read("Likes-IL2CPP")
 
 
 def test_prune(tmp_path, capsys):
