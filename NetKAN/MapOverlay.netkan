@@ -1,0 +1,31 @@
+spec_version: v1.4
+identifier: MapOverlay
+name: Map Overlay
+abstract: A helper for Build Mode. It remembers your changes to the island and puts them back when you load the world.
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version_min: '1.2'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/MapOverlay
+  repository: https://github.com/Wobbly-CWAN/MapOverlay
+  bugtracker: https://github.com/Wobbly-CWAN/MapOverlay/issues
+$kref: '#/ckan/github/Wobbly-CWAN/MapOverlay/asset_match/MapOverlay-[0-9][^/]*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# Changes are made and kept by the game that runs the world.
+x_cwan_network: host
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    # Keep this the same as <ToolkitVersion> in the csproj (CwanPack checks it).
+    min_version: 0.7.0
+install:
+  - find: MapOverlay
+    install_to: BepInEx/plugins
