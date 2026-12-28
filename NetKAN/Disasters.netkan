@@ -1,6 +1,6 @@
 identifier: Disasters
 name: Disasters
-abstract: 'Tornados, floods and a storm sea for Wobbly Life: they pull in cars and props, and the water comes up over the island. Single player and split screen for now.'
+abstract: 'Tornados, floods, tsunamis and a storm sea for Wobbly Life: they pull in cars and props, and the water comes up over the island. Single player and split screen for now.'
 author: Wobbly-CWAN
 license: LGPL-3.0
 game_version_min: '0.9'
