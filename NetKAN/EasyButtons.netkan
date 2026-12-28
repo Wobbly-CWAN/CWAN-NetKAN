@@ -1,6 +1,6 @@
 identifier: EasyButtons
 name: Easy Buttons
-abstract: Press the red buttons with F (Y on a controller) instead of grabbing them. An outline shows which button F will press. No settings.
+abstract: Press the red buttons with F (Y on a controller) instead of grabbing them. An outline shows which button F will press. Drivers can open and close the vehicle's door from the seat.
 author: Wobbly-CWAN
 license: LGPL-3.0
 game_version_min: '0.9'
