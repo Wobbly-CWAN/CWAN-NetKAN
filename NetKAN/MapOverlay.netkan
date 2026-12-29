@@ -29,3 +29,6 @@ depends:
 install:
   - find: MapOverlay
     install_to: BepInEx/plugins
+x_cwan_il2cpp:
+  game_version_min: '1.2'
+  game_version_max: '1.2'

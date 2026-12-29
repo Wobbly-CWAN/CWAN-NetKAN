@@ -27,7 +27,10 @@ depends:
     # Keep this the same as <ToolkitVersion> in the csproj (CwanPack checks it).
     min_version: 0.7.0
   - name: MapOverlay
-    min_version: 0.1.0
+    min_version: 0.2.0
 install:
   - find: BuildMode
     install_to: BepInEx/plugins
+x_cwan_il2cpp:
+  game_version_min: '1.2'
+  game_version_max: '1.2'
