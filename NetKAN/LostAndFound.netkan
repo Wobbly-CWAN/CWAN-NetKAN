@@ -1,0 +1,34 @@
+spec_version: v1.4
+identifier: LostAndFound
+name: 'Lost and Found'
+abstract: 'Artifacts and mission items float instead of sinking. Leave one behind and it goes back to where you found it.'
+author: 'Wobbly-CWAN'
+license: LGPL-3.0
+# Only what has passed the self-test in the game.
+game_version_min: '1.0'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/LostAndFound
+  repository: https://github.com/Wobbly-CWAN/LostAndFound
+  bugtracker: https://github.com/Wobbly-CWAN/LostAndFound/issues
+# The Steam zip only: a digit right after the name keeps LostAndFound-IL2CPP-<version>.zip (Game Pass) out.
+$kref: '#/ckan/github/Wobbly-CWAN/LostAndFound/asset_match/LostAndFound-[0-9][^/]*\.zip$'
+x_netkan_github:
+  prereleases: false
+# The tag v0.1.0 becomes version 0.1.0.
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# The host's game keeps and moves the items.
+x_cwan_network: host
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    # Keep this the same as <ToolkitVersion> in the csproj (CwanPack checks it).
+    min_version: 0.7.0
+install:
+  - find: LostAndFound
+    install_to: BepInEx/plugins
