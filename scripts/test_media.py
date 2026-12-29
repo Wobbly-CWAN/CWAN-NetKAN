@@ -1130,6 +1130,57 @@ def test_changelog_markdown_taken_out():
                                "\u2022 snake_case_name and 2 * 3 * 4 and bans/<id>.json and #1 and a_b fenced")
 
 
+@pytest.mark.parametrize("raw, expected", [
+    (r"`LocalLow\RubberBandGames\Wobbly Life\CWAN\<id>\Save\` (installs without CWAN: `CWAN\GamePass\Save\`)",
+     r"LocalLow\RubberBandGames\Wobbly Life\CWAN\<id>\Save\ (installs without CWAN: CWAN\GamePass\Save\)"),
+    (r"\*x\*", r"*x*"),
+    (r"2 \* 3 \* 4", r"2 * 3 * 4"),
+    (r"C:\Games\Wobbly Life", r"C:\Games\Wobbly Life"),
+    (r"a\\b and `a\\b`", r"a\b and a\\b"),
+    (r"\`not code\`", r"`not code`"),
+    (r"``a`b``", r"a`b"),
+    (r"**`Api.Ban`** and *`x`*", r"Api.Ban and x"),
+    (r"[`Foo`](https://example.org)", r"Foo"),
+    (r"`*not em*` and `**not bold**`", r"*not em* and **not bold**"),
+    (r"`[x](y)`", r"[x](y)"),
+    (r"\<id\> and <id> and `<id>`", r"<id> and <id> and <id>"),
+    (r"a ` b", r"a b"),
+    (r"snake\_case, \# no heading", r"snake_case, # no heading"),
+    (r"` x `", r"x"),
+    (r"\\*x*", r"\x"),
+    (r"end\\", "end\\"),
+    ("x\\", "x\\"),
+    ("a\ue0000\ue001b \ue0007\ue001", "a0b 7"),
+])
+def test_changelog_code_spans_and_escapes(raw, expected):
+    assert media.plain(raw) == expected
+
+
+def test_changelog_invisible_characters_removed():
+    raw = "a\u200eb\u200fc\u061cd\u200be\ufefff\u00a0g\u2003\u2003h\U000e0041i \u2022 \u2026 caf\u00e9 \U0001F600"
+    assert media.plain(raw) == "abcdef g hi \u2022 \u2026 caf\u00e9 \U0001F600"
+
+
+def test_changelog_long_item_is_bounded(monkeypatch):
+    seen, real = [], media.plain
+
+    def recording(s):
+        seen.append(len(s))
+        return real(s)
+
+    monkeypatch.setattr(media, "plain", recording)
+    for log in ("## 1.0\n- " + "[" * 200_000, "## 1.0\n- a\n" + "wrapped [ line\n" * 50_000):
+        [c] = media.parse_changelog(log)
+        assert len(c["text"]) <= media.CHANGE_TEXT_MAX
+    assert seen and max(seen) <= media.CHANGE_ITEM_RAW_CAP
+
+
+def test_changelog_truncated_item_says_so():
+    [c] = media.parse_changelog("## 1.0\n- short\n- " + "[x](http://e.example/" + "a" * 5000 + ")")
+    lines = c["text"].split("\n")
+    assert len(lines) == 2 and lines[1].endswith("\u2026")
+
+
 def test_changelog_for_players_section_only():
     body = "Intro.\n\n### For players and hosts\n\n- for you\n\n### For mod authors\n\n- api\n"
     assert only_text(body) == "\u2022 for you"
@@ -1227,6 +1278,19 @@ def test_changelog_unparsable_or_huge_dropped(env, remote, data):
     assert set(env.build()["mods"]["Mod"]) == {"icon"}
 
 
+def test_changelog_parser_fault_keeps_pictures(env, remote, monkeypatch):
+    write_netkan(env.netkan, "Mod")
+    remote.repo("Repo", {"icon.png": png((128, 128))})
+    remote.files[LOG_URL] = LOG
+
+    def broken(text):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(media, "parse_changelog", broken)
+    assert set(env.build()["mods"]["Mod"]) == {"icon"}
+    assert LOG_URL in remote.calls
+
+
 @pytest.mark.parametrize("kref", ["#/ckan/github/BepInEx/BepInEx/asset_match/x",
                                   "#/ckan/spacedock/1"])
 def test_non_org_kref_no_changelog_request(env, remote, kref):
@@ -1266,6 +1330,7 @@ def test_check_changes_rules(tmp_path):
 
     assert case([good]) == []
     assert case([good, dict(good, version="0.9")]) == []
+    assert case([dict(good, text="\u2022 \u2026 \u00e9 \U0001F600")]) == []
     bad = [
         [dict(good, version=f"{i}.0") for i in range(6)],
         [dict(good, extra=1)],
@@ -1279,6 +1344,10 @@ def test_check_changes_rules(tmp_path):
         [dict(good, text="x" * 1601)],
         [dict(good, text="a\tb")],
         [dict(good, text="a\u202eb")],
+        [dict(good, text="a\u200fb")],
+        [dict(good, text="a\u200bb")],
+        [dict(good, text="a\ue000b")],
+        [dict(good, text="a\ud800b")],
         [dict(good, text=["a"])],
         [good, good],
         [],

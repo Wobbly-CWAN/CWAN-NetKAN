@@ -43,11 +43,14 @@ MAX_CHANGE_LINES = 12        # lines per version
 CHANGE_TEXT_CAP = 1500       # characters per version, before the "…" line
 CHANGE_TEXT_MAX = 1600       # what check accepts
 CHANGELOG_MAX_BYTES = 512 * 1024
+CHANGE_ITEM_RAW_CAP = 4000   # characters of one bullet or paragraph that are looked at
 CHANGE_VERSION_RE = re.compile(r"[0-9][0-9A-Za-z.+~-]{0,31}")
 CHANGE_HEAD_RE = re.compile(r"\[?v?(?P<ver>[0-9][0-9A-Za-z.+~-]{0,31})\]?(?P<rest>(?:[\s:(\-–].*)?)")
 UNRELEASED_RE = re.compile(r"unreleased|not\s+(?:yet\s+)?released", re.I)
 PLAYERS_RE = re.compile(r"#{3,}\s+for\s+players\b", re.I)
-BAD_CHARS_RE = re.compile("[\x00-\x09\x0b-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+BAD_CHARS_RE = re.compile(
+    "[\x00-\x09\x0b-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f"
+    "\ud800-\uf8ff\ufeff\ufff9-\ufffb\U000e0000-\U000e0fff\U000f0000-\U0010ffff]")
 ICON_EXTS = ("png", "jpg", "jpeg", "webp", "bmp")
 ICON_FORMATS = ["PNG", "JPEG", "WEBP", "BMP"]
 SHOT_FORMATS = ICON_FORMATS + ["GIF"]
@@ -289,21 +292,31 @@ def convert_icon(data, size=128):
 # ------------------------------------------------------------ release notes
 
 SECTION_RE = re.compile(r"##[ \t]+(.+?)[ \t]*")
+CODE_OR_ESCAPE_RE = re.compile(r"\\([!-/:-@\[-`{-~])|(?<!`)(`+)(?!`)(.+?)(?<!`)\2(?!`)")
+KEPT_RE = re.compile("\ue000([0-9]+)\ue001")
 SUBHEAD_RE = re.compile(r"#{3,}\s+(.*)")
 BULLET_RE = re.compile(r"(\s*)[-*+]\s+(.*)")
 
 
 def plain(s):
     """One changelog item with its markdown taken out."""
+    s = s.replace("\ue000", "").replace("\ue001", "")
+    kept = []   # code spans and escaped characters, put back untouched at the end
+
+    def keep(m):
+        kept.append(m.group(1) if m.group(1) is not None else m.group(3).strip(" "))
+        return f"\ue000{len(kept) - 1}\ue001"
+
+    s = CODE_OR_ESCAPE_RE.sub(keep, s)
     s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)
     s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
     s = re.sub(r"<(https?://[^>\s]+)>", r"\1", s)
     s = re.sub(r"\*\*(.+?)\*\*", r"\1", s)
     s = re.sub(r"(?<![\w*])\*([^*\s](?:[^*]*[^*\s])?)\*(?![\w*])", r"\1", s)
     s = s.replace("`", "")
-    s = re.sub(r"\\([\\`*_{}\[\]()#+\-.!|<>])", r"\1", s)
+    s = KEPT_RE.sub(lambda m: kept[int(m.group(1))], s)
     s = BAD_CHARS_RE.sub("", s.replace("\t", " "))
-    return re.sub(" {2,}", " ", s).strip()
+    return re.sub(r"[^\S\n]+", " ", s).strip()
 
 
 def _change_items(body):
@@ -328,11 +341,17 @@ def _change_items(body):
             items.append(["   \u2022 " if len(bullet.group(1)) >= 2 else "\u2022 ", bullet.group(2)])
             is_open = True
         elif is_open:
-            items[-1][1] += " " + line.strip()
+            if len(items[-1][1]) <= CHANGE_ITEM_RAW_CAP:
+                items[-1][1] += " " + line.strip()
         else:
             items.append(["", line])
             is_open = True
-    return [(prefix, text) for prefix, text in ((p, plain(t)) for p, t in items) if text]
+    out = []
+    for prefix, raw in items:
+        text = plain(raw[:CHANGE_ITEM_RAW_CAP])
+        if text:
+            out.append((prefix, text + ("\u2026" if len(raw) > CHANGE_ITEM_RAW_CAP else "")))
+    return out
 
 
 def _cap_items(items):
@@ -407,7 +426,11 @@ def changelog_for(kref, prev_entry):
     except UnicodeDecodeError:
         log("  CHANGELOG.md: not UTF-8, skipping")
         return None
-    return parse_changelog(text) or None
+    try:
+        return parse_changelog(text) or None
+    except Exception as e:   # release notes are optional; a parser fault must not cost the mod its pictures
+        log(f"  CHANGELOG.md: skipped ({type(e).__name__}: {e})")
+        return None
 
 
 # ------------------------------------------------------------------- build
