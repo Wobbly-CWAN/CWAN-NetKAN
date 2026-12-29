@@ -1,0 +1,29 @@
+identifier: WobblyScript
+name: WobblyScript
+abstract: Lua script packs for game modes and add-ons, run by the host. Comes with Tag.
+author: Wobbly-CWAN
+license: LGPL-3.0
+game_version_min: '1.2'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/WobblyScript
+  repository: https://github.com/Wobbly-CWAN/WobblyScript
+  bugtracker: https://github.com/Wobbly-CWAN/WobblyScript/issues
+$kref: '#/ckan/github/Wobbly-CWAN/WobblyScript/asset_match/WobblyScript-[0-9][^/]*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# It runs on the host only.
+x_cwan_network: host
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.6.0
+install:
+  - find: WobblyScript
+    install_to: BepInEx/plugins
