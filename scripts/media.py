@@ -6,6 +6,7 @@ Subcommands:
   check    validate out/ (stdlib only)
   apply    check, then copy out/ into a CWAN-media checkout (stdlib only)
   prepare  author helper: convert a folder of images the way build would
+  changes  author helper: print the release notes a CHANGELOG.md would publish (stdlib only)
 """
 import argparse
 import hashlib
@@ -37,6 +38,16 @@ TIMEOUT = 30
 MAX_BYTES = 25 * 1024 * 1024
 MAX_PIXELS = 40_000_000
 MAX_SHOTS = 5
+MAX_CHANGES = 5              # versions per mod
+MAX_CHANGE_LINES = 12        # lines per version
+CHANGE_TEXT_CAP = 1500       # characters per version, before the "…" line
+CHANGE_TEXT_MAX = 1600       # what check accepts
+CHANGELOG_MAX_BYTES = 512 * 1024
+CHANGE_VERSION_RE = re.compile(r"[0-9][0-9A-Za-z.+~-]{0,31}")
+CHANGE_HEAD_RE = re.compile(r"\[?v?(?P<ver>[0-9][0-9A-Za-z.+~-]{0,31})\]?(?P<rest>(?:[\s:(\-–].*)?)")
+UNRELEASED_RE = re.compile(r"unreleased|not\s+(?:yet\s+)?released", re.I)
+PLAYERS_RE = re.compile(r"#{3,}\s+for\s+players\b", re.I)
+BAD_CHARS_RE = re.compile("[\x00-\x09\x0b-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
 ICON_EXTS = ("png", "jpg", "jpeg", "webp", "bmp")
 ICON_FORMATS = ["PNG", "JPEG", "WEBP", "BMP"]
 SHOT_FORMATS = ICON_FORMATS + ["GIF"]
@@ -273,6 +284,130 @@ def convert_icon(data, size=128):
     buf = io.BytesIO()
     canvas.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+# ------------------------------------------------------------ release notes
+
+SECTION_RE = re.compile(r"##[ \t]+(.+?)[ \t]*")
+SUBHEAD_RE = re.compile(r"#{3,}\s+(.*)")
+BULLET_RE = re.compile(r"(\s*)[-*+]\s+(.*)")
+
+
+def plain(s):
+    """One changelog item with its markdown taken out."""
+    s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"<(https?://[^>\s]+)>", r"\1", s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"\1", s)
+    s = re.sub(r"(?<![\w*])\*([^*\s](?:[^*]*[^*\s])?)\*(?![\w*])", r"\1", s)
+    s = s.replace("`", "")
+    s = re.sub(r"\\([\\`*_{}\[\]()#+\-.!|<>])", r"\1", s)
+    s = BAD_CHARS_RE.sub("", s.replace("\t", " "))
+    return re.sub(" {2,}", " ", s).strip()
+
+
+def _change_items(body):
+    """The lines of one version's section as plain-text lines (bullets and paragraphs)."""
+    for i, line in enumerate(body):
+        if PLAYERS_RE.match(line):
+            body = body[i + 1:]
+            end = next((j for j, x in enumerate(body) if x.startswith("###")), len(body))
+            body = body[:end]
+            break
+    items = []   # [prefix, raw text]
+    is_open = False
+    for line in body:
+        head = SUBHEAD_RE.fullmatch(line)
+        bullet = BULLET_RE.fullmatch(line)
+        if not line.strip():
+            is_open = False
+        elif head:   # a paragraph of its own
+            items.append(["", head.group(1)])
+            is_open = False
+        elif bullet:
+            items.append(["   \u2022 " if len(bullet.group(1)) >= 2 else "\u2022 ", bullet.group(2)])
+            is_open = True
+        elif is_open:
+            items[-1][1] += " " + line.strip()
+        else:
+            items.append(["", line])
+            is_open = True
+    return [(prefix, text) for prefix, text in ((p, plain(t)) for p, t in items) if text]
+
+
+def _cap_items(items):
+    """Join the items within the line and character caps."""
+    lines, length = [], 0
+    for prefix, text in items:
+        line = prefix + text
+        if not lines and len(line) > CHANGE_TEXT_CAP:
+            cut = line.rfind(" ", len(prefix), CHANGE_TEXT_CAP)
+            line = line[:cut if cut > 0 else CHANGE_TEXT_CAP].rstrip() + "\u2026"
+        elif len(lines) >= MAX_CHANGE_LINES or length + bool(lines) + len(line) > CHANGE_TEXT_CAP:
+            break
+        length += bool(lines) + len(line)
+        lines.append(line)
+    if len(lines) < len(items):
+        lines.append("\u2026")
+    return "\n".join(lines)
+
+
+def parse_changelog(text):
+    """The newest released versions of a CHANGELOG.md: [{"version", "text"}], in file order."""
+    lines = text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    sections = []   # (title, body lines)
+    for line in lines:
+        if line.startswith("```"):
+            continue
+        m = SECTION_RE.fullmatch(line)
+        if m:
+            sections.append((m.group(1), []))
+        elif sections:
+            sections[-1][1].append(line)
+    changes, seen = [], set()
+    for title, body in sections:
+        m = CHANGE_HEAD_RE.fullmatch(title)
+        if not m or UNRELEASED_RE.search(m.group("rest")):
+            continue
+        version = m.group("ver").rstrip(".")
+        if version in seen:
+            continue
+        seen.add(version)
+        items = _change_items(body)
+        if not items:
+            continue
+        changes.append({"version": version, "text": _cap_items(items)})
+        if len(changes) >= MAX_CHANGES:
+            break
+    return changes
+
+
+def changelog_for(kref, prev_entry):
+    """The mod's newest release notes from CHANGELOG.md in its org repo, or None."""
+    m = KREF_RE.match(kref) if isinstance(kref, str) else None
+    if not m or m.group(1).lower() != ORG.lower():
+        return None
+    url = f"https://api.github.com/repos/{ORG}/{quote(m.group(2))}/contents/CHANGELOG.md"
+    try:
+        data = fetch(url, gh_raw_headers())
+    except NotFound:
+        return None
+    except EntryRejected as e:
+        log(f"  CHANGELOG.md: skipped ({e})")
+        return None
+    except Transient as e:
+        log(f"  warning: {e}; keeping previous release notes")
+        prev = prev_entry.get("changes")
+        return prev if isinstance(prev, list) else None
+    if len(data) > CHANGELOG_MAX_BYTES:
+        log(f"  CHANGELOG.md: {len(data)} bytes is over the {CHANGELOG_MAX_BYTES} byte cap, skipping")
+        return None
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        log("  CHANGELOG.md: not UTF-8, skipping")
+        return None
+    return parse_changelog(text) or None
 
 
 # ------------------------------------------------------------------- build
@@ -540,6 +675,8 @@ def copy_to_twin(ident, twin, entry, existing, out):
         copy["icon"] = one(entry["icon"])
     if "screenshots" in entry:
         copy["screenshots"] = [one(r) for r in entry["screenshots"]]
+    if "changes" in entry:
+        copy["changes"] = entry["changes"]
     return copy, n
 
 
@@ -576,6 +713,9 @@ def cmd_build(args):
         try:
             label, icon_getter, shot_getters = resolve_source(ident, spec.get("$kref"), media_dir)
             entry, writes = process_mod(ident, icon_getter, shot_getters, existing)
+            changes = changelog_for(spec.get("$kref"), prev.get(ident) or {})
+            if changes:
+                entry["changes"] = changes
         except Transient as e:
             log(f"  warning: {e}; keeping previous entry")
             if ident in prev:
@@ -591,7 +731,8 @@ def cmd_build(args):
         if entry:
             mods[ident] = entry
         summary.append((ident, f"{label}: icon={'yes' if 'icon' in entry else 'no'} "
-                               f"screenshots={len(entry.get('screenshots', []))}", len(writes)))
+                               f"screenshots={len(entry.get('screenshots', []))} "
+                               f"notes={len(entry.get('changes', []))}", len(writes)))
     for ident, twin in sorted(twin_ids(netkan_dir).items()):
         if ident not in mods:
             continue
@@ -715,6 +856,30 @@ def canonical_index(data):
     return json.dumps(data, sort_keys=True, indent=2) + "\n"
 
 
+def check_changes(ident, changes):
+    """Error texts for one mod's changes list."""
+    where = f"index.json: {ident}"
+    if not isinstance(changes, list) or not 1 <= len(changes) <= MAX_CHANGES:
+        return [f"{where}: changes must be a list of 1 to {MAX_CHANGES} items"]
+    errors, seen = [], set()
+    for c in changes:
+        if not isinstance(c, dict) or set(c) != {"version", "text"}:
+            errors.append(f"{where}: each change must have exactly version and text")
+            continue
+        version, text = c["version"], c["text"]
+        if not isinstance(version, str) or not CHANGE_VERSION_RE.fullmatch(version):
+            errors.append(f"{where}: bad change version {version!r}")
+        elif version in seen:
+            errors.append(f"{where}: change version {version!r} appears twice")
+        else:
+            seen.add(version)
+        if not isinstance(text, str) or not 1 <= len(text) <= CHANGE_TEXT_MAX:
+            errors.append(f"{where}: change text must be a string of 1 to {CHANGE_TEXT_MAX} characters")
+        elif BAD_CHARS_RE.search(text):
+            errors.append(f"{where}: change text has control characters")
+    return errors
+
+
 def check_full(out, existing, netkan_ids=None):
     """Returns (errors, parsed_index_or_None, files_to_copy)."""
     errors = []
@@ -780,9 +945,11 @@ def check_full(out, existing, netkan_ids=None):
             continue
         if netkan_ids is not None and ident not in netkan_ids:
             errors.append(f"index.json: {ident} has no NetKAN spec")
-        if not isinstance(val, dict) or not val or not set(val) <= {"icon", "screenshots"}:
-            errors.append(f"index.json: {ident}: value must have icon and/or screenshots only")
+        if not isinstance(val, dict) or not val or not set(val) <= {"icon", "screenshots", "changes"}:
+            errors.append(f"index.json: {ident}: value must have icon, screenshots and/or changes only")
             continue
+        if "changes" in val:
+            errors += check_changes(ident, val["changes"])
         refs = []
         if "icon" in val:
             if not isinstance(val["icon"], str):
@@ -961,6 +1128,21 @@ def cmd_prepare(args):
     return 0
 
 
+# ----------------------------------------------------------------- changes
+
+def cmd_changes(args):
+    try:
+        text = Path(args.changelog).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        log(f"error: cannot read {args.changelog}: {e}")
+        return 1
+    changes = parse_changelog(text)
+    for c in changes:
+        print(f"== {c['version']}\n{c['text']}")
+    log(f"{len(changes)} version(s)")
+    return 0 if changes else 1
+
+
 # --------------------------------------------------------------------- cli
 
 def main(argv=None):
@@ -987,6 +1169,9 @@ def main(argv=None):
     p.add_argument("indir")
     p.add_argument("outdir")
     p.set_defaults(fn=cmd_prepare)
+    n = sub.add_parser("changes")
+    n.add_argument("changelog")
+    n.set_defaults(fn=cmd_changes)
     args = ap.parse_args(argv)
     return args.fn(args)
 

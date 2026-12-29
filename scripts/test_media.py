@@ -411,7 +411,9 @@ def test_source_order_media_beats_links_beats_repo(env, remote):
     assert len(idx["Linked"]["screenshots"]) == 2
     assert Image.open(env.out / idx["Remote"]["icon"]).getpixel((64, 64))[:3] == (3, 3, 3)
     assert "https://x.example/never.png" not in remote.calls
-    assert not any("repos/Wobbly-CWAN/Local/" in c or "repos/Wobbly-CWAN/Linked/" in c for c in remote.calls)
+    # media/ replaces the repo's images; CHANGELOG.md still comes from the repo
+    assert not any(("repos/Wobbly-CWAN/Local/" in c or "repos/Wobbly-CWAN/Linked/" in c)
+                   and not c.endswith("/CHANGELOG.md") for c in remote.calls)
 
 
 def test_non_github_kref_only_media_dir(env, remote):
@@ -1082,3 +1084,218 @@ def test_loose_images_in_media_dir_warn(env, remote, capsys):
     (env.media / "Mod" / "shot1.png").write_bytes(png())
     env.build()
     assert "screenshots/ folder" in capsys.readouterr().err
+
+
+# ------------------------------------------------------------ release notes
+
+LOG_URL = "https://api.github.com/repos/Wobbly-CWAN/Repo/contents/CHANGELOG.md"
+LOG = b"# Changelog\n\n## 1.1.0 (2026-12-29)\n\n- New: `thing`.\n\n## 1.0.0\n\n- First version.\n"
+NOTES = [{"version": "1.1.0", "text": "\u2022 New: thing."}, {"version": "1.0.0", "text": "\u2022 First version."}]
+
+
+def versions(text):
+    return [c["version"] for c in media.parse_changelog(text)]
+
+
+def only_text(body):
+    [c] = media.parse_changelog("## 1.0.0\n\n" + body)
+    return c["text"]
+
+
+def test_changelog_versions_dates_and_order():
+    log = ("# Changelog\n\n## 0.3.1 (2026-12-29)\n- a\n## 0.3.0\n- b\n"
+           "## v0.2.0 - 2026-12-01\n- c\n## [0.1.0]\n- d\n")
+    assert versions(log) == ["0.3.1", "0.3.0", "0.2.0", "0.1.0"]
+
+
+def test_changelog_skips_unreleased():
+    log = ("## Unreleased\n- a\n## 1.1.0 (not released yet)\n- b\n"
+           "## 1.0.0 (unreleased)\n- c\n## 1.0.0\n- d\n")
+    assert media.parse_changelog(log) == [{"version": "1.0.0", "text": "\u2022 d"}]
+
+
+def test_changelog_bullets_nested_and_wrapped_lines():
+    body = ("Additions, and two changes: a bound key\nno longer runs.\n\n"
+            "- A wrapped bullet that\n  goes on here.\n  - nested one\n    also wrapped\n* star\n+ plus\n")
+    assert only_text(body) == ("Additions, and two changes: a bound key no longer runs.\n"
+                               "\u2022 A wrapped bullet that goes on here.\n"
+                               "   \u2022 nested one also wrapped\n\u2022 star\n\u2022 plus")
+
+
+def test_changelog_markdown_taken_out():
+    body = ("- `code` **bold** *em* [a link](https://x.example/a) ![pic](p.png) <https://y.example>\n"
+            "- snake_case_name and 2 * 3 * 4 and bans/<id>.json and \\#1 and a\\_b\n"
+            "```\nfenced\n```\n")
+    assert only_text(body) == ("\u2022 code bold em a link https://y.example\n"
+                               "\u2022 snake_case_name and 2 * 3 * 4 and bans/<id>.json and #1 and a_b fenced")
+
+
+def test_changelog_for_players_section_only():
+    body = "Intro.\n\n### For players and hosts\n\n- for you\n\n### For mod authors\n\n- api\n"
+    assert only_text(body) == "\u2022 for you"
+    assert only_text("- a\n### Fixes\n- b\n") == "\u2022 a\nFixes\n\u2022 b"
+
+
+def test_changelog_caps():
+    lines = only_text("".join(f"- item {i}\n" for i in range(20))).split("\n")
+    assert len(lines) == 13 and lines[-2:] == ["\u2022 item 11", "\u2026"]
+    text = only_text("".join(f"- {'word ' * 60}\n" for _ in range(8)))
+    lines = text.split("\n")
+    assert len(lines) == 5 and lines[-1] == "\u2026" and len(text) <= media.CHANGE_TEXT_CAP + 2
+    text = only_text("- " + "abcd " * 600 + "\n")
+    assert text.endswith("abcd\u2026") and "\n" not in text and 1490 < len(text) <= media.CHANGE_TEXT_CAP + 1
+    text = only_text("- " + "x" * 3000 + "\n- next\n")
+    assert text == "\u2022 " + "x" * (media.CHANGE_TEXT_CAP - 2) + "\u2026\n\u2026"
+    log = "".join(f"## {i}.0.0\n- a\n" for i in range(8, 0, -1))
+    assert versions(log) == ["8.0.0", "7.0.0", "6.0.0", "5.0.0", "4.0.0"]
+
+
+def test_changelog_empty_and_garbage():
+    assert media.parse_changelog("") == []
+    assert media.parse_changelog("# Changelog\n\n- loose\n") == []
+    assert media.parse_changelog("## 1.0.0\n\n   \n\n") == []
+    assert media.parse_changelog("## 1.0.0\n- first\n## 1.0.0\n- second\n") == [
+        {"version": "1.0.0", "text": "\u2022 first"}]
+    assert media.parse_changelog("\ufeff## 1.0.0\r\n\r\n- a\r\n- b\r\n") == [
+        {"version": "1.0.0", "text": "\u2022 a\n\u2022 b"}]
+    assert only_text("- a\x00\x1b\u202e\u2066b\tc\n") == "\u2022 ab c"
+
+
+def test_changelog_real_shapes():
+    disasters = ("# Changelog\n\n## 0.3.1 (2026-12-29)\n\n"
+                 "- Fixed: the city tunnel looked flooded in a storm and after a flood, and cars lost their engine in it.\n"
+                 "- New fine-tuning: `tsunamisea` and `tsunamiland`, the wave's speed.\n")
+    host = ("# Changelog\n\n## 0.2.0 (2026-12-27)\n\n"
+            "Needs ModdingToolkit 0.6.0. Game 1.2: the Steam exe, the Crossplay exe and PC Game Pass.\n"
+            "- PC Game Pass build (`HostTools-IL2CPP` zip), so a Game Pass player can host.\n")
+    toolkit = ("# Changelog\n\n## 0.7.0 (2026-12-27)\n\nAdditions, and two changes to `bind`: a bound key.\n\n"
+               "- `bind` says when the game or a mod's key setting already uses the key (both happen).\n")
+    first = [media.parse_changelog(x)[0]["text"].split("\n")[0] for x in (disasters, host, toolkit)]
+    assert first == [
+        "\u2022 Fixed: the city tunnel looked flooded in a storm and after a flood, and cars lost their engine in it.",
+        "Needs ModdingToolkit 0.6.0. Game 1.2: the Steam exe, the Crossplay exe and PC Game Pass.",
+        "Additions, and two changes to bind: a bound key.",
+    ]
+
+
+def test_build_adds_changes_and_check_accepts(env, remote):
+    write_netkan(env.netkan, "Mod")
+    remote.repo("Repo", {"icon.png": png((128, 128))})
+    remote.files[LOG_URL] = LOG
+    idx = env.build()
+    assert idx["mods"]["Mod"]["changes"] == NOTES
+    assert media.check_tree(str(env.out), str(env.existing)) == []
+    assert remote.headers[LOG_URL]["Accept"] == "application/vnd.github.raw"
+
+
+def test_changes_only_mod_gets_an_entry(env, remote):
+    write_netkan(env.netkan, "Mod")
+    remote.repo("Repo", {"README.md": b"hi"})
+    remote.files[LOG_URL] = LOG
+    assert env.build()["mods"] == {"Mod": {"changes": NOTES}}
+    assert media.check_tree(str(env.out), str(env.existing)) == []
+    assert env.apply() == 0
+    assert json.loads((env.existing / "index.json").read_text())["mods"] == {"Mod": {"changes": NOTES}}
+
+
+def test_no_changelog_no_field(env, remote):
+    write_netkan(env.netkan, "Mod")
+    remote.repo("Repo", {"icon.png": png((128, 128))})
+    assert set(env.build()["mods"]["Mod"]) == {"icon"}
+    assert LOG_URL in remote.calls
+
+
+def test_changelog_transient_keeps_previous_notes_and_pictures(env, remote, tmp_path):
+    write_netkan(env.netkan, "Mod")
+    remote.repo("Repo", {"icon.png": png((128, 128))}, {"a.png": png((500, 500))})
+    remote.files[LOG_URL] = LOG
+    first = env.build()
+    assert env.apply() == 0
+    remote.files[LOG_URL] = media.Transient("HTTP 500")
+    assert env.build(tmp_path / "o2") == first
+    assert files_under(tmp_path / "o2") == ["index.json"]
+
+
+@pytest.mark.parametrize("data", [b"## 1.0.0\n- \xff\xfe\n",
+                                  b"## 1.0.0\n- a\n" + b"x" * (600 * 1024),
+                                  b"# nothing here\n",
+                                  media.EntryRejected("too big")])
+def test_changelog_unparsable_or_huge_dropped(env, remote, data):
+    write_netkan(env.netkan, "Mod")
+    remote.repo("Repo", {"icon.png": png((128, 128))})
+    remote.files[LOG_URL] = data
+    assert set(env.build()["mods"]["Mod"]) == {"icon"}
+
+
+@pytest.mark.parametrize("kref", ["#/ckan/github/BepInEx/BepInEx/asset_match/x",
+                                  "#/ckan/spacedock/1"])
+def test_non_org_kref_no_changelog_request(env, remote, kref):
+    write_netkan(env.netkan, "Mod", kref=kref)
+    env.build()
+    assert not any("CHANGELOG" in c for c in remote.calls)
+
+
+def test_twin_copies_changes(env, remote):
+    write_netkan(env.netkan, "Mod")
+    with open(env.netkan / "Mod.netkan", "a") as f:
+        f.write("x_cwan_il2cpp: true\n")
+    remote.repo("Repo", {"icon.png": png((128, 128))})
+    remote.files[LOG_URL] = LOG
+    mods = env.build()["mods"]
+    assert mods["Mod-IL2CPP"]["changes"] == NOTES
+    assert media.check_tree(str(env.out), str(env.existing), media.netkan_ids_from(env.netkan)) == []
+
+
+def test_idempotent_with_changes(env, remote, tmp_path):
+    write_netkan(env.netkan, "Mod")
+    remote.repo("Repo", {"icon.png": png((128, 128))})
+    remote.files[LOG_URL] = LOG
+    env.build()
+    assert env.apply() == 0
+    env.build(tmp_path / "o2")
+    assert (tmp_path / "o2" / "index.json").read_bytes() == (env.existing / "index.json").read_bytes()
+
+
+def test_check_changes_rules(tmp_path):
+    good = {"version": "1.0.0", "text": "\u2022 a\n\u2022 b"}
+    n = [0]
+
+    def case(changes):
+        n[0] += 1
+        return _with_index(tmp_path / f"c{n[0]}", lambda i: i["mods"]["Mod"].update(changes=changes))
+
+    assert case([good]) == []
+    assert case([good, dict(good, version="0.9")]) == []
+    bad = [
+        [dict(good, version=f"{i}.0") for i in range(6)],
+        [dict(good, extra=1)],
+        [{"version": "1.0"}],
+        ["1.0"],
+        [dict(good, version="v1.0")],
+        [dict(good, version="")],
+        [dict(good, version="1" * 40)],
+        [dict(good, version=1)],
+        [dict(good, text="")],
+        [dict(good, text="x" * 1601)],
+        [dict(good, text="a\tb")],
+        [dict(good, text="a\u202eb")],
+        [dict(good, text=["a"])],
+        [good, good],
+        [],
+        good,
+    ]
+    for changes in bad:
+        errors = case(changes)
+        assert len(errors) == 1 and "Mod" in errors[0], (changes, errors)
+
+
+def test_changes_subcommand(tmp_path, capsys):
+    p = tmp_path / "CHANGELOG.md"
+    p.write_bytes(LOG)
+    assert media.main(["changes", str(p)]) == 0
+    out = capsys.readouterr()
+    assert out.out == "== 1.1.0\n\u2022 New: thing.\n== 1.0.0\n\u2022 First version.\n"
+    assert "2 version(s)" in out.err
+    p.write_bytes(b"")
+    assert media.main(["changes", str(p)]) == 1
+    assert media.main(["changes", str(tmp_path / "missing")]) == 1
