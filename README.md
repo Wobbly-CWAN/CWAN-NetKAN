@@ -154,7 +154,7 @@ Any other address (a wiki, another website) gets the button only. Only add text 
 
 ### The daily run can switch itself off
 
-GitHub disables scheduled workflows in a repository after 60 days without activity. When that happens the daily publishes silently stop. Any push to the repository counts as activity. A maintainer can turn the schedule back on from the Actions tab: open "Inflate and publish" (and "Publish mod images", which has the same problem) and click "Enable workflow". Nothing in this repo works around this on purpose.
+GitHub disables scheduled workflows in a repository after 60 days without activity. When that happens the daily publishes silently stop. Any push to the repository counts as activity. A maintainer can turn the schedule back on from the Actions tab: open "Inflate and publish" (and "Publish mod images", which has the same problem) and click "Enable workflow". This repository deliberately has no workaround, so a maintainer has to turn it back on.
 
 ## Issues
 
