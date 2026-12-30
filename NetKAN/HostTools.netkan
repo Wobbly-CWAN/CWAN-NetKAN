@@ -11,6 +11,7 @@ resources:
   homepage: https://github.com/Wobbly-CWAN/HostTools
   repository: https://github.com/Wobbly-CWAN/HostTools
   bugtracker: https://github.com/Wobbly-CWAN/HostTools/issues
+  manual: https://github.com/Wobbly-CWAN/HostTools/tree/HEAD/docs
 $kref: '#/ckan/github/Wobbly-CWAN/HostTools/asset_match/HostTools-[0-9].*\.zip$'
 x_netkan_github:
   prereleases: false
@@ -24,6 +25,9 @@ depends:
   - name: BepInEx
   - name: ModdingToolkit
     min_version: 0.6.0
+# Optional: Host Tools offers script calls to its packs. Neither needs the other.
+suggests:
+  - name: WobblyScript
 install:
   - find: HostTools
     install_to: BepInEx/plugins
