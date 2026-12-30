@@ -130,6 +130,20 @@ To see what your images will look like, run `python scripts/media.py prepare <yo
 
 Changes in a mod's own repository go live on the next daily run (04:47 UTC) or when a maintainer runs "Publish mod images" by hand. Changes under `media/` go live when the pull request is merged.
 
+## Manual
+
+A mod can have a manual. Set `resources.manual` in its `.netkan` to an `https://` address. CWAN shows it as a Manual link, and the website shows a Manual button on the mod's page.
+
+If the address is a folder of Markdown pages in the mod's own GitHub repository, such as `https://github.com/<owner>/<repo>/tree/HEAD/docs`, the website also shows those pages itself, under the mod's page. The rules:
+
+- The start page is `README.md` in that folder. Other `.md` files in the folder are the other pages. Their order is the order of the links on the start page, then by file name.
+- The website reads the folder at the tag of the mod's newest release in the catalog, once a day. A manual change shows up after the next release.
+- Up to 30 pages of 200 KB each, and 40 pictures of 5 MB each. Pictures must be in the folder or one folder below it (PNG, JPEG, WebP, GIF). The website serves its own resized copies.
+- HTML in the pages is shown as text. Pictures from other places are left out. Links to other websites must be `https://`.
+- Each page says that the mod's author wrote it, and links to the file on GitHub.
+
+Any other address (a wiki, another website) gets the button only. Only add text and pictures you're allowed to share: adding the address is how you agree to CWAN showing a copy on the website. Delisting the mod removes it.
+
 ## Workflows
 
 - `inflate-pr.yml` runs on pull requests that touch `NetKAN/**`.
