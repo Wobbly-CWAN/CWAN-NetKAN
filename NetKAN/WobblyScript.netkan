@@ -11,6 +11,7 @@ resources:
   homepage: https://github.com/Wobbly-CWAN/WobblyScript
   repository: https://github.com/Wobbly-CWAN/WobblyScript
   bugtracker: https://github.com/Wobbly-CWAN/WobblyScript/issues
+  manual: https://github.com/Wobbly-CWAN/WobblyScript/tree/HEAD/docs
 $kref: '#/ckan/github/Wobbly-CWAN/WobblyScript/asset_match/WobblyScript-[0-9][^/]*\.zip$'
 x_netkan_github:
   prereleases: false
