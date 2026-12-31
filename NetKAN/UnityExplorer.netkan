@@ -1,0 +1,31 @@
+identifier: UnityExplorer
+name: UnityExplorer
+abstract: Look at and change objects in the running game. A tool for mod developers
+description: >-
+  UnityExplorer lets you search the objects in the running game, look at their fields and change them, and try C#
+  code in a console. Press F7 to open or close it. It can change or delete anything in the running game, and the
+  game may save that. On Steam, use it in a separate instance of the game. On PC Game Pass, which can't have a
+  second one, use a world you don't need. Made by yukieiji, based on sinai-dev's original UnityExplorer.
+author:
+  - yukieiji
+  - sinai-dev
+license: GPL-3.0
+game_version: any
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/yukieiji/UnityExplorer
+  repository: https://github.com/yukieiji/UnityExplorer
+  bugtracker: https://github.com/yukieiji/UnityExplorer/issues
+$kref: '#/ckan/github/yukieiji/UnityExplorer/asset_match/^UnityExplorer\.BepInEx5\.Mono\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+depends:
+  - name: BepInEx
+install:
+  - file: plugins/sinai-dev-UnityExplorer
+    install_to: BepInEx/plugins
