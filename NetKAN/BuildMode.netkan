@@ -1,7 +1,7 @@
 spec_version: v1.4
 identifier: BuildMode
 name: Build Mode
-abstract: Fly around the island and build. Add walls, roofs, furniture and vehicles, and move, colour or delete things. An early version, for your own local games.
+abstract: Fly around the island, build and paint. Add walls, roofs, furniture and vehicles, and move, paint or delete things. An early version, for your own local games.
 author: Wobbly-CWAN
 license: LGPL-3.0
 game_version_min: '1.2'
@@ -27,7 +27,7 @@ depends:
     # Keep this the same as <ToolkitVersion> in the csproj (CwanPack checks it).
     min_version: 0.7.0
   - name: MapOverlay
-    min_version: 0.2.0
+    min_version: 0.3.0
 install:
   - find: BuildMode
     install_to: BepInEx/plugins
