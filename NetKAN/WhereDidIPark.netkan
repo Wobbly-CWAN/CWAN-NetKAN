@@ -1,0 +1,29 @@
+identifier: WhereDidIPark
+name: Where Did I Park
+abstract: Press a key to remember a spot, then see how far away it is and which way.
+author: Wobbly-CWAN
+license: 0BSD
+game_version_min: '1.2'
+game_version_max: '1.2'
+tags:
+  - plugin
+resources:
+  homepage: https://github.com/Wobbly-CWAN/WhereDidIPark
+  repository: https://github.com/Wobbly-CWAN/WhereDidIPark
+  bugtracker: https://github.com/Wobbly-CWAN/WhereDidIPark/issues
+$kref: '#/ckan/github/Wobbly-CWAN/WhereDidIPark/asset_match/WhereDidIPark-[0-9][^/]*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+x_cwan_network: local
+x_cwan_il2cpp: true
+depends:
+  - name: BepInEx
+  - name: ModdingToolkit
+    min_version: 0.7.2
+install:
+  - find: WhereDidIPark
+    install_to: BepInEx/plugins
