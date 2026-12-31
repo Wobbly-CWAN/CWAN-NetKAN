@@ -1,0 +1,37 @@
+identifier: UnityExplorer-IL2CPP
+name: UnityExplorer
+abstract: Look at and change objects in the running game. A tool for mod developers
+description: >-
+  UnityExplorer lets you search the objects in the running game, look at their fields and change them, and
+  try C# code in a console. Its window is open when the game starts, and F7 closes and opens it. It can
+  change or delete anything in the running game, and the game may save that. Use it in a world you don't
+  need, because the Game Pass game can't have a second instance. Made by yukieiji, based on sinai-dev's
+  original UnityExplorer.
+author:
+  - yukieiji
+  - sinai-dev
+license: GPL-3.0
+game_version: any
+tags:
+  - plugin
+  - developer-tool
+resources:
+  homepage: https://github.com/yukieiji/UnityExplorer
+  repository: https://github.com/yukieiji/UnityExplorer
+  bugtracker: https://github.com/yukieiji/UnityExplorer/issues
+$kref: '#/ckan/github/yukieiji/UnityExplorer/asset_match/^UnityExplorer\.BepInEx\.Unity\.IL2CPP\.CoreCLR\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+depends:
+  - name: BepInEx-IL2CPP
+    min_version: 6.0.0-be.794-cwan.2
+  - name: ModdingToolkit-IL2CPP
+    min_version: 0.4.10
+  - name: WobblyLife-IL2CPP
+install:
+  - file: plugins/sinai-dev-UnityExplorer
+    install_to: BepInEx/plugins
