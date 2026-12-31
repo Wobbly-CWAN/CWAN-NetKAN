@@ -3,7 +3,8 @@ name: UnityExplorer
 abstract: Look at and change objects in the running game. A tool for mod developers
 description: >-
   UnityExplorer lets you search the objects in the running game, look at their fields and change them, and try C#
-  code in a console. Press F7 to open or close it. It can change or delete anything in the running game, and the
+  code in a console. Its window is open when the game starts, and F7
+  closes and opens it. It can change or delete anything in the running game, and the
   game may save that. On Steam, use it in a separate instance of the game. On PC Game Pass, which can't have a
   second one, use a world you don't need. Made by yukieiji, based on sinai-dev's original UnityExplorer.
 author:
