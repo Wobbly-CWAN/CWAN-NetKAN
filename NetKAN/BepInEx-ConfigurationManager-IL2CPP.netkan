@@ -3,8 +3,9 @@ name: BepInEx Configuration Manager
 abstract: In-game editor for BepInEx plugin settings
 description: >-
   Configuration Manager adds a window that lists the settings of your installed mods and lets you change
-  them while the game is running. F1 opens and closes it, and it is used with a mouse and keyboard. Made by
-  the BepInEx team.
+  them while the game is running. F1 opens and closes it, and it is used with a mouse and keyboard. In a
+  world, F1 also turns the game's free camera on and off. You can choose another key in the window, in
+  Configuration Manager's own settings. Made by the BepInEx team.
 author: BepInEx
 license: LGPL-3.0
 game_version_min: '1.2'
