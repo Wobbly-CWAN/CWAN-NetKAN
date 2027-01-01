@@ -65,6 +65,16 @@ A mod with no code (maps, assets, outfits) has one entry for both editions. Noth
 
 CWAN installs whichever of the two fits the player's game. Game Pass toolkits start at 0.4.10. A plain `depends: ModdingToolkit` would hide your mod from Game Pass players.
 
+## Changing a version that is already published
+
+Every run makes the entry of a mod's newest release again from its `.netkan`. Texts, tags, `suggests` and game versions may change at any time. The published version keeps its `depends`, `recommends`, `conflicts`, `provides`, `replaced_by`, `install`, `install_size` and download: CWAN shows a change there as an update to the same version, and CWAN 1.36.5-cwan.13 and older offer that update again and again. The run prints a warning that starts with "Kept as published", and the change takes effect with your next release.
+
+When a new version needs other dependencies, publish the release on GitHub first, then push the `.netkan` change right away. If the daily run gets in between, the new version is published with the old dependencies and keeps them.
+
+If a zip is replaced under the same version, the run fails: the catalog has the old checksum, so the mod can't be installed. Put the old zip back or release a new version.
+
+If a published entry has to change because the mod can't be installed or breaks the game, run "Inflate and publish" by hand with `allow_change` set to `<Identifier>=<version>`, for example `MapOverlay=0.3.0 MapOverlay-IL2CPP=0.3.0`. Name the Game Pass entry too. It works for that one run, which is enough. Release a new version soon after, so players with an older CWAN get rid of the repeated update.
+
 ## Delisting
 
 A delisted mod keeps its `NetKAN/<Identifier>.netkan`, with the contents replaced by a stub, so the identifier stays taken:
