@@ -1,0 +1,34 @@
+identifier: BepInEx-ConfigurationManager-IL2CPP
+name: BepInEx Configuration Manager
+abstract: In-game editor for BepInEx plugin settings
+description: >-
+  Configuration Manager adds a window that lists the settings of your installed mods and lets you change
+  them while the game is running. F1 opens and closes it, and it is used with a mouse and keyboard. Made by
+  the BepInEx team.
+author: BepInEx
+license: LGPL-3.0
+game_version_min: '1.2'
+game_version_max: '1.2'
+tags:
+  - plugin
+  - config
+resources:
+  homepage: https://github.com/BepInEx/BepInEx.ConfigurationManager
+  repository: https://github.com/BepInEx/BepInEx.ConfigurationManager
+  bugtracker: https://github.com/BepInEx/BepInEx.ConfigurationManager/issues
+$kref: '#/ckan/github/BepInEx/BepInEx.ConfigurationManager/asset_match/^BepInEx\.ConfigurationManager_IL2CPP_v[0-9][^/]*\.zip$'
+x_netkan_github:
+  prereleases: false
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+depends:
+  - name: BepInEx-IL2CPP
+    min_version: 6.0.0-be.794-cwan.2
+  - name: ModdingToolkit-IL2CPP
+    min_version: 0.4.10
+  - name: WobblyLife-IL2CPP
+install:
+  - file: BepInEx/plugins/ConfigurationManager
+    install_to: BepInEx/plugins
