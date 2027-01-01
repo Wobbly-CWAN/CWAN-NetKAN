@@ -28,3 +28,7 @@ depends:
 install:
   - find: Disasters
     install_to: BepInEx/plugins
+# The PC Game Pass entry (Disasters-IL2CPP): 1.2.0.0 only, the one Game Pass version there is.
+x_cwan_il2cpp:
+  game_version_min: '1.2'
+  game_version_max: '1.2'
